@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نظّم Nuzzem — خطتك من متراكمك</title>
+<meta name="description" content="نظم Nuzzem — مساعد الطالب: اختار موادك، اكتب واقف عند فين، ويطلع لك خطة أسبوع مقسومة أيام، وتعلّم اللي خلصته.">
+<meta name="theme-color" content="#0e4d3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e4d3a'/%3E%3Cpath d='M18 44V20h6l16 16V20h6v24h-6L24 28v16z' fill='%23f6f4ee'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <button class="brand" id="brandBtn" type="button">
+      <span class="mark">ن</span>
+      <span class="txt"><b>نظّم</b><span class="sub">خطتك من متراكمك</span></span>
+    </button>
+    <span class="sp"></span>
+    <span class="streak off" id="streakChip" style="display:none"><span id="streakNum">0</span> يوم ورا بعض</span>
+  </div>
+</header>
+
+<div class="netbar hidden" id="netBar">مفيش نت — التغييرات محفوظة على الجهاز وهتترفع أول ما النت يرجع.</div>
+
+<div class="app" id="app">
+  <section id="v-load" class="hidden"></section>
+  <section id="v-auth" class="hidden"></section>
+  <section id="v-ob">
+    <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+    <div id="obBody"></div>
+    <div class="err hidden" id="obErr"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn ghost sm hidden" id="obBack" type="button">رجوع</button>
+      <button class="btn" style="flex:1" id="obNext" type="button">التالي</button>
+    </div>
+  </section>
+
+  <section id="v-today" class="hidden"></section>
+  <section id="v-week" class="hidden"></section>
+  <section id="v-me" class="hidden"></section>
+</div>
+
+<nav class="tabs hidden" id="tabs">
+  <button class="tab on" data-tab="today" type="button">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    النهاردة
+  </button>
+  <button class="tab" data-tab="week" type="button">
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+    الأسبوع
+  </button>
+  <button class="tab" data-tab="me" type="button">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+    بياناتي
+  </button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script src="assets/auth.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

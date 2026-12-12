@@ -1,0 +1,1306 @@
+{
+  "schema": "nuzzem.curriculum/1",
+  "brand": {
+    "ar": "نظّم",
+    "en": "Nuzzem"
+  },
+  "school_year": "2026/2027",
+  "generated": "2026-12-12",
+  "policy": {
+    "student_inputs_lesson_counts": false,
+    "note": "عدد المحاضرات ومدة كل درس مش جزء من المنهج الرسمي. دي أرقام الطالب نفسه.",
+    "subject_picker": "total_only",
+    "show_out_of_total": false,
+    "free_subject_escape_hatch": true,
+    "picker_rule": "شاشة المواد بتعرض المواد اللي بتتحسب في المجموع بس، للمادة اللي بتتحسب: weight == 'total'. مفيش قايمة تانية لمواد خارج المجموع. مواد النجاح والرسوب (دين، لغة ثانية، رياضة، وطنية، ثقافة مالية، برمجة، نشاط) متخزنة في الملف للمرجع بس ومش بتظهر في أي شاشة. وفيه اختيار حر إن الطالب يضيف مادة من عنده.",
+    "decided_by": "الطالب، 12 ديسمبر 2026: المواد اللي في المجموع بس"
+  },
+  "sources": {
+    "moe234": {
+      "title": "القرار الوزاري 234 لسنة 2025 (تعديل القرار 138 لسنة 2024) بشأن نظام الدراسة والتقييم لطلاب المرحلة الثانوية",
+      "publisher": "وزارة التربية والتعليم والتعليم الفني - البوابة الرسمية",
+      "url": "https://moe.gov.eg/ar/what-s-on/news/17-9-25-1/",
+      "date": "2025-09-17",
+      "official": true,
+      "covers": [
+        "b1",
+        "s2",
+        "s3"
+      ]
+    },
+    "y7decree2027": {
+      "title": "القرار الوزاري المنظم للدراسة والامتحان بشهادة البكالوريا للعام 2027 (نص القرار، ومنه مواد القرار 213 لسنة 2025)",
+      "publisher": "اليوم السابع",
+      "url": "https://www.youm7.com/story/2026/8/19/7518848",
+      "date": "2026-08-19",
+      "official": false,
+      "covers": [
+        "b2",
+        "b3"
+      ],
+      "note": "ينشر نص القرار الوزاري 213 لسنة 2025 ومواد الصفين الثاني والثالث بكالوريا"
+    },
+    "watan2026": {
+      "title": "رسميا.. المواد الدراسية لنظام البكالوريا الجديد 2026-2027 وللمسارات الأربعة",
+      "publisher": "الوطن",
+      "url": "https://www.elwatannews.com/news/details/8344483",
+      "date": "2026-08-23",
+      "official": false,
+      "covers": [
+        "b2",
+        "b3"
+      ],
+      "note": "نقل عن وزارة التربية والتعليم"
+    },
+    "masrtimes2026": {
+      "title": "مواد أولى بكالوريا 2027.. المقررات الدراسية ونظام الدرجات وعدد الحصص",
+      "publisher": "مصر تايمز",
+      "url": "https://www.masrtimes.com/746736",
+      "date": "2026-09-04",
+      "official": false,
+      "covers": [
+        "b1"
+      ],
+      "note": "الدرجات وعدد الحصص الأسبوعية"
+    },
+    "y7nov2026": {
+      "title": "البكالوريا والثانوية العامة 2027.. مواصفة امتحانية موحدة واختلاف المواد",
+      "publisher": "اليوم السابع",
+      "url": "https://www.youm7.com/story/2026/11/8/7609012",
+      "date": "2026-11-08",
+      "official": false,
+      "covers": [
+        "s3"
+      ],
+      "note": "درجات مواد الثانوية العامة 2026/2027"
+    },
+    "gazette150_2026": {
+      "title": "قرار وزير التربية والتعليم رقم 150 لسنة 2026 بشأن نظام الدراسة والتقييم لطلاب المرحلة الثانوية (نظام البكالوريا) - منشور في الجريدة الرسمية",
+      "publisher": "اليوم السابع (نقلًا عن الجريدة الرسمية)",
+      "url": "https://www.youm7.com/story/2026/10/15/7580732",
+      "date": "2026-10-15",
+      "official": true,
+      "covers": [
+        "b3"
+      ],
+      "note": "يحدد مواد الصف الثالث الثانوي بكالوريا. السنة الدراسية الأولى اللي بتشتغل فيها فعليًا هي 2027/2028، ومش موجودة في 2026/2027."
+    }
+  },
+  "grades": [
+    {
+      "id": "b1",
+      "name": "أولى بكالوريا",
+      "system": "bac",
+      "system_name": "نظام البكالوريا المصرية",
+      "grade_number": 10,
+      "active_2026_2027": true,
+      "has_tracks": false,
+      "note": "لا مسارات ولا شعب. مفيش أولى ثانوي عام منفصلة: الصف الأول الثانوي بقى بكالوريا.",
+      "tracks": [
+        {
+          "id": "b1",
+          "name": "بدون مسار",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": 80,
+              "weekly_hours": 5,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "math",
+              "name": "الرياضيات",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": 5,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "sci_int",
+              "name": "العلوم المتكاملة",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": 5,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": 4,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "hist",
+              "name": "التاريخ",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": 4,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "phil",
+              "name": "الفلسفة والمنطق",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": 4,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": 40,
+              "weekly_hours": 2,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "lang2",
+              "name": "اللغة الأجنبية الثانية",
+              "weight": "pass",
+              "degree": 40,
+              "weekly_hours": 2,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "prog",
+              "name": "البرمجة والذكاء الاصطناعي",
+              "weight": "pass",
+              "degree": 20,
+              "weekly_hours": 4,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "pe",
+              "name": "التربية الرياضية",
+              "weight": "pass",
+              "degree": 20,
+              "weekly_hours": 1,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "act",
+              "name": "نشاط اختياري (واحد)",
+              "weight": "pass",
+              "degree": 20,
+              "weekly_hours": 1,
+              "source": "masrtimes2026",
+              "status": "confirmed"
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "الرياضيات",
+            "العلوم المتكاملة",
+            "اللغة الأجنبية الأولى",
+            "التاريخ",
+            "الفلسفة والمنطق"
+          ]
+        }
+      ],
+      "visible_in_app": true,
+      "ui_note": "الصف الأول الثانوي، مفيش مسارات"
+    },
+    {
+      "id": "b2",
+      "name": "تانية بكالوريا",
+      "system": "bac",
+      "system_name": "نظام البكالوريا المصرية",
+      "grade_number": 11,
+      "active_2026_2027": true,
+      "has_tracks": true,
+      "note": "أول سنة ليها امتحانات بكالوريا فعليًا (مايو 2027). كل مادة من 100 درجة، والمجموع النهائي للصفين الثاني والثالث 600 درجة.",
+      "tracks": [
+        {
+          "id": "med",
+          "name": "مسار الطب وعلوم الحياة",
+          "choose_one": {
+            "label": "مادة التخصص (تختار واحدة)",
+            "in_total": true,
+            "options": [
+              {
+                "id": "spec_1",
+                "name": "الفيزياء",
+                "weight": "total",
+                "degree": 100,
+                "source": "y7decree2027"
+              },
+              {
+                "id": "spec_2",
+                "name": "الرياضيات",
+                "weight": "total",
+                "degree": 100,
+                "source": "y7decree2027"
+              }
+            ]
+          },
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "hist",
+              "name": "التاريخ (المصري)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "fin",
+              "name": "الثقافة المالية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed",
+              "note": "غير مضافة للمجموع، بشهادة اجتياز"
+            },
+            {
+              "id": "pe",
+              "name": "نشاط التربية الرياضية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed",
+              "note": "امتحان عملي فقط"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "unconfirmed",
+              "note": "نص القرار 213/2025 لمواد الصف الثاني بكالوريا ما ذكرش التربية الدينية؛ ذُكرت للصف الثالث بكالوريا فقط. محتاجة تأكيد رسمي."
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "اللغة الأجنبية الأولى",
+            "التاريخ (المصري)"
+          ],
+          "picker_note": "+ مادة تخصص واحدة من: الفيزياء أو الرياضيات"
+        },
+        {
+          "id": "eng",
+          "name": "مسار الهندسة وعلوم الحاسب",
+          "choose_one": {
+            "label": "مادة التخصص (تختار واحدة)",
+            "in_total": true,
+            "options": [
+              {
+                "id": "spec_1",
+                "name": "الكيمياء",
+                "weight": "total",
+                "degree": 100,
+                "source": "y7decree2027"
+              },
+              {
+                "id": "spec_2",
+                "name": "البرمجة والذكاء الاصطناعي",
+                "weight": "total",
+                "degree": 100,
+                "source": "y7decree2027"
+              }
+            ]
+          },
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "hist",
+              "name": "التاريخ (المصري)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "fin",
+              "name": "الثقافة المالية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed",
+              "note": "غير مضافة للمجموع، بشهادة اجتياز"
+            },
+            {
+              "id": "pe",
+              "name": "نشاط التربية الرياضية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed",
+              "note": "امتحان عملي فقط"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "unconfirmed",
+              "note": "نص القرار 213/2025 لمواد الصف الثاني بكالوريا ما ذكرش التربية الدينية؛ ذُكرت للصف الثالث بكالوريا فقط. محتاجة تأكيد رسمي."
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "اللغة الأجنبية الأولى",
+            "التاريخ (المصري)"
+          ],
+          "picker_note": "+ مادة تخصص واحدة من: الكيمياء أو البرمجة والذكاء الاصطناعي"
+        },
+        {
+          "id": "biz",
+          "name": "مسار الأعمال",
+          "choose_one": {
+            "label": "مادة التخصص (تختار واحدة)",
+            "in_total": true,
+            "options": [
+              {
+                "id": "spec_1",
+                "name": "المحاسبة",
+                "weight": "total",
+                "degree": 100,
+                "source": "y7decree2027"
+              },
+              {
+                "id": "spec_2",
+                "name": "إدارة الأعمال",
+                "weight": "total",
+                "degree": 100,
+                "source": "y7decree2027"
+              }
+            ]
+          },
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "hist",
+              "name": "التاريخ (المصري)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "fin",
+              "name": "الثقافة المالية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed",
+              "note": "غير مضافة للمجموع، بشهادة اجتياز"
+            },
+            {
+              "id": "pe",
+              "name": "نشاط التربية الرياضية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed",
+              "note": "امتحان عملي فقط"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "unconfirmed",
+              "note": "نص القرار 213/2025 لمواد الصف الثاني بكالوريا ما ذكرش التربية الدينية؛ ذُكرت للصف الثالث بكالوريا فقط. محتاجة تأكيد رسمي."
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "اللغة الأجنبية الأولى",
+            "التاريخ (المصري)"
+          ],
+          "picker_note": "+ مادة تخصص واحدة من: المحاسبة أو إدارة الأعمال"
+        },
+        {
+          "id": "art",
+          "name": "مسار الآداب والفنون",
+          "choose_one": {
+            "label": "مادة التخصص (تختار واحدة)",
+            "in_total": true,
+            "options": [
+              {
+                "id": "spec_1",
+                "name": "علم النفس",
+                "weight": "total",
+                "degree": 100,
+                "source": "y7decree2027"
+              },
+              {
+                "id": "spec_2",
+                "name": "اللغة الأجنبية الثانية",
+                "weight": "total",
+                "degree": 100,
+                "source": "y7decree2027"
+              }
+            ]
+          },
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "hist",
+              "name": "التاريخ (المصري)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed"
+            },
+            {
+              "id": "fin",
+              "name": "الثقافة المالية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed",
+              "note": "غير مضافة للمجموع، بشهادة اجتياز"
+            },
+            {
+              "id": "pe",
+              "name": "نشاط التربية الرياضية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "confirmed",
+              "note": "امتحان عملي فقط"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7decree2027",
+              "status": "unconfirmed",
+              "note": "نص القرار 213/2025 لمواد الصف الثاني بكالوريا ما ذكرش التربية الدينية؛ ذُكرت للصف الثالث بكالوريا فقط. محتاجة تأكيد رسمي."
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "اللغة الأجنبية الأولى",
+            "التاريخ (المصري)"
+          ],
+          "picker_note": "+ مادة تخصص واحدة من: علم النفس أو اللغة الأجنبية الثانية"
+        }
+      ],
+      "visible_in_app": true,
+      "ui_note": "أربع مسارات، ومادة تخصص واحدة"
+    },
+    {
+      "id": "s2",
+      "name": "تانية ثانوي عام",
+      "system": "general",
+      "system_name": "الثانوية العامة (النظام القديم)",
+      "grade_number": 11,
+      "active_2026_2027": true,
+      "has_tracks": true,
+      "note": "ظاهرة في الموقع لأن الطالب طلبها. ملاحظة للمراجعة: خطة امتحانات الوزارة لـ2026/2027 بتحط الصف الثاني على البكالوريا والصف الثالث على الثانوية العامة، فممكن تكون مقتصرة على طلبة النظام القديم. المواد من قرار 234 لسنة 2025، لكن الدرجات مش منشورة فيه.",
+      "status": "existence_unconfirmed",
+      "tracks": [
+        {
+          "id": "sci",
+          "name": "علمي",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "math",
+              "name": "الرياضيات",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "hist",
+              "name": "التاريخ",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "chem",
+              "name": "الكيمياء",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "phys",
+              "name": "الفيزياء",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "lang2",
+              "name": "اللغة الأجنبية الثانية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "pe",
+              "name": "التربية الرياضية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "nat",
+              "name": "التربية الوطنية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "اللغة الأجنبية الأولى",
+            "الرياضيات",
+            "التاريخ",
+            "الكيمياء",
+            "الفيزياء"
+          ]
+        },
+        {
+          "id": "lit",
+          "name": "أدبي",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "hist",
+              "name": "التاريخ",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "geo",
+              "name": "الجغرافيا",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "psy",
+              "name": "علم النفس",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "math",
+              "name": "الرياضيات",
+              "weight": "total",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "lang2",
+              "name": "اللغة الأجنبية الثانية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "pe",
+              "name": "التربية الرياضية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            },
+            {
+              "id": "nat",
+              "name": "التربية الوطنية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "moe234",
+              "status": "confirmed"
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "اللغة الأجنبية الأولى",
+            "التاريخ",
+            "الجغرافيا",
+            "علم النفس",
+            "الرياضيات"
+          ]
+        }
+      ],
+      "visible_in_app": true,
+      "ui_note": "الثانوية العامة، علمي أو أدبي"
+    },
+    {
+      "id": "s3",
+      "name": "تالتة ثانوي عام",
+      "system": "general",
+      "system_name": "الثانوية العامة",
+      "grade_number": 12,
+      "active_2026_2027": true,
+      "has_tracks": true,
+      "note": "آخر سنة للثانوية العامة بنظامها الحالي. المجموع 320 درجة. من 2027/2028 بيبدأ تالتة بكالوريا.",
+      "tracks": [
+        {
+          "id": "sci",
+          "name": "علمي علوم",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": 80,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "bio",
+              "name": "الأحياء",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "chem",
+              "name": "الكيمياء",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "phys",
+              "name": "الفيزياء",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": 40,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed",
+              "note": "النجاح من 28/40 (70%)"
+            },
+            {
+              "id": "lang2",
+              "name": "اللغة الأجنبية الثانية",
+              "weight": "pass",
+              "degree": 40,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "nat",
+              "name": "التربية الوطنية",
+              "weight": "pass",
+              "degree": 25,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "pe",
+              "name": "التربية الرياضية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed",
+              "note": "من غير امتحان"
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "اللغة الأجنبية الأولى",
+            "الأحياء",
+            "الكيمياء",
+            "الفيزياء"
+          ]
+        },
+        {
+          "id": "mat",
+          "name": "علمي رياضة",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": 80,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "math",
+              "name": "الرياضيات",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "chem",
+              "name": "الكيمياء",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "phys",
+              "name": "الفيزياء",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": 40,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed",
+              "note": "النجاح من 28/40 (70%)"
+            },
+            {
+              "id": "lang2",
+              "name": "اللغة الأجنبية الثانية",
+              "weight": "pass",
+              "degree": 40,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "nat",
+              "name": "التربية الوطنية",
+              "weight": "pass",
+              "degree": 25,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "pe",
+              "name": "التربية الرياضية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed",
+              "note": "من غير امتحان"
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "اللغة الأجنبية الأولى",
+            "الرياضيات",
+            "الكيمياء",
+            "الفيزياء"
+          ]
+        },
+        {
+          "id": "lit",
+          "name": "أدبي",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "ar",
+              "name": "اللغة العربية",
+              "weight": "total",
+              "degree": 80,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "en1",
+              "name": "اللغة الأجنبية الأولى",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "hist",
+              "name": "التاريخ",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "geo",
+              "name": "الجغرافيا",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "stat",
+              "name": "الإحصاء",
+              "weight": "total",
+              "degree": 60,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": 40,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed",
+              "note": "النجاح من 28/40 (70%)"
+            },
+            {
+              "id": "lang2",
+              "name": "اللغة الأجنبية الثانية",
+              "weight": "pass",
+              "degree": 40,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "nat",
+              "name": "التربية الوطنية",
+              "weight": "pass",
+              "degree": 25,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "pe",
+              "name": "التربية الرياضية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "y7nov2026",
+              "status": "confirmed",
+              "note": "من غير امتحان"
+            }
+          ],
+          "picker": [
+            "اللغة العربية",
+            "اللغة الأجنبية الأولى",
+            "التاريخ",
+            "الجغرافيا",
+            "الإحصاء"
+          ]
+        }
+      ],
+      "visible_in_app": true,
+      "ui_note": "الثانوية العامة، آخر سنة"
+    },
+    {
+      "id": "b3",
+      "name": "تالتة بكالوريا",
+      "system": "bac",
+      "system_name": "نظام البكالوريا المصرية",
+      "grade_number": 12,
+      "active_2026_2027": false,
+      "has_tracks": true,
+      "note": "مش ظاهرة في الموقع. متعرّفة قانونيًا في قرار 150 لسنة 2026 (الجريدة الرسمية 15 أكتوبر 2026)، وأول سنة تشتغل فيها 2027/2028. الطالب قال إنها مش موجودة، وده صح بالنسبة للسنة دي. تتحول لظاهرة بتغيير visible_in_app لـ true.",
+      "tracks": [
+        {
+          "id": "med",
+          "name": "مسار الطب وعلوم الحياة",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed",
+              "note": "شرط النجاح 70%"
+            },
+            {
+              "id": "bio",
+              "name": "الأحياء (مستوى متقدم)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "chem",
+              "name": "الكيمياء (مستوى متقدم)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed"
+            }
+          ],
+          "picker": [
+            "الأحياء (مستوى متقدم)",
+            "الكيمياء (مستوى متقدم)"
+          ]
+        },
+        {
+          "id": "eng",
+          "name": "مسار الهندسة وعلوم الحاسب",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed",
+              "note": "شرط النجاح 70%"
+            },
+            {
+              "id": "math",
+              "name": "الرياضيات (مستوى متقدم)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "phys",
+              "name": "الفيزياء (مستوى متقدم)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed"
+            }
+          ],
+          "picker": [
+            "الرياضيات (مستوى متقدم)",
+            "الفيزياء (مستوى متقدم)"
+          ]
+        },
+        {
+          "id": "biz",
+          "name": "مسار الأعمال",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed",
+              "note": "شرط النجاح 70%"
+            },
+            {
+              "id": "econ",
+              "name": "الاقتصاد (مستوى متقدم)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "math",
+              "name": "الرياضيات",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed"
+            }
+          ],
+          "picker": [
+            "الاقتصاد (مستوى متقدم)",
+            "الرياضيات"
+          ]
+        },
+        {
+          "id": "art",
+          "name": "مسار الآداب والفنون",
+          "choose_one": null,
+          "subjects": [
+            {
+              "id": "rel",
+              "name": "التربية الدينية",
+              "weight": "pass",
+              "degree": null,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed",
+              "note": "شرط النجاح 70%"
+            },
+            {
+              "id": "geo",
+              "name": "الجغرافيا (مستوى متقدم)",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed"
+            },
+            {
+              "id": "stat",
+              "name": "الإحصاء",
+              "weight": "total",
+              "degree": 100,
+              "weekly_hours": null,
+              "source": "gazette150_2026",
+              "status": "confirmed"
+            }
+          ],
+          "picker": [
+            "الجغرافيا (مستوى متقدم)",
+            "الإحصاء"
+          ]
+        }
+      ],
+      "visible_in_app": false
+    }
+  ],
+  "open_questions": [
+    "هل تانية ثانوي عام لسه فيها طلبة في 2026/2027؟ خطة امتحانات الوزارة بتحط الصف الثاني بكالوريا.",
+    "التربية الدينية في تانية بكالوريا: مش مذكورة في نص القرار 213/2025 للصف الثاني.",
+    "عدد الحصص الأسبوعية لمواد تانية وتالتة بكالوريا: مش منشور في المصادر اللي راجعتها.",
+    "درجات مواد تانية بكالوريا: القرار بيقول كل مادة من 100 والمجموع النهائي 600 للصفين مع بعض؛ توزيع 4+2 استنتاج حسابي مش نص صريح."
+  ],
+  "product_scope": {
+    "grades_shown": [
+      "b1",
+      "b2",
+      "s2",
+      "s3"
+    ],
+    "grades_hidden": [
+      "b3"
+    ],
+    "decided_by": "الطالب، 12 ديسمبر 2026: مفيش تالتة بكالوريا، وأولى ثانوي بقت أولى بكالوريا"
+  }
+}
