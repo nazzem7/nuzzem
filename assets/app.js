@@ -44,23 +44,33 @@ function hasSchoolQ(){ return ['b1','s2','b2'].indexOf(state.profile.year)>-1 }
 function syncSchool(){ if(!hasSchoolQ()&&state.sched) state.sched.school.on=false }
 
 var TOTAL=6;
+var REV=[{k:'none',t:'مفيش مراجعات'},{k:'monthly',t:'مراجعة شهرية'},{k:'chapter',t:'مراجعة على فصل'},{k:'unit',t:'مراجعة على وحدة'}];
+var STUDY=[{k:'center',t:'سنتر، وبعوّض المتراكم أونلاين'},{k:'center_one',t:'سنتر لمادة واحدة بس، والباقي أونلاين'},{k:'online',t:'كله أونلاين'}];
+var DROPS=[{k:'daily',t:'كل يوم'},{k:'days',t:'أيام محددة'},{k:'unknown',t:'مش عارف'}];
+function subInit(){ return {on:true,owed:null,hrs:2,review:'none'} }
 function fresh(){
   return {v:4,profile:{name:'',year:'b1',track:'b1',spec:''},subs:{},problems:[],note:'',exam:'',
     plan:null,log:{},edit:false,started:Date.now(),
     sched:{sleep:'01:00',wake:'08:00',prefs:['evening'],items:[],
-      drops:{mode:'none',days:[],time:'18:00'},
+      study:'center',
+      center:{days:[],time:'17:00'},
+      drops:{mode:'daily',days:[],unknown:false},
       school:{on:true,days:[0,1,2,3,4],from:'07:30',to:'14:00'}}};
 }
 function dots(n){ var d=$('#dots'); if(!d) return; var h=''; for(var i=0;i<TOTAL;i++) h+='<i class="'+(i<=n?'on':'')+'"></i>'; d.innerHTML=h }
+function owedLabel(n){
+  if(n===1) return 'محاضرة واحدة';
+  if(n===2) return 'محاضرتين';
+  if(n>=3&&n<=10) return n+' محاضرات';
+  return n+' محاضرة';
+}
 function sumText(k){
   var s=state.subs[k]||{};
-  if(s.mode==='hrs'){ var h=num(s.hours); return h>0?('المتراكم: '+fmt(h)+' ساعة'):'اكتب الساعات'; }
-  var from=num(s.stopped), to=num(s.last), per=num(s.hrs)||2;
-  if(!to) return 'اكتب آخر محاضرة نزلت';
-  var n=to-from;
-  if(n<=0) return '<span class="warn">آخر محاضرة لازم تكون بعد اللي واقف عندها</span>';
-  var word = n===1?'محاضرة':(n<=10?'محاضرات':'محاضرة');
-  return 'فاضل '+n+' '+word+' × '+fmt(per)+' ساعة = <b>'+fmt(n*per)+' ساعة</b>';
+  if(s.owed===null||s.owed===undefined||s.owed==='') return 'اكتب مراكم كام محاضرة، أو اختار مش مراكم فيها';
+  var n=num(s.owed), per=num(s.hrs)||2;
+  if(n<=0) return 'مش مراكم فيها ✓';
+  var rev=(s.review&&s.review!=='none')?' + مراجعة':'';
+  return 'مراكم '+owedLabel(n)+' × '+fmt(per)+' ساعة = <b>'+fmt(n*per)+' ساعة</b>'+rev;
 }
 function mins(t){ var m=/^(\d{1,2}):(\d{2})$/.exec(t||''); if(!m) return null; var h=+m[1], mi=+m[2]; if(h>23||mi>59) return null; return h*60+mi }
 function dur(a,b){ var x=mins(a), y=mins(b); if(x===null||y===null) return 0; if(y<=x) y+=24*60; return (y-x)/60 }
@@ -149,22 +159,23 @@ function renderStep(){
   }
   if(step===2){
     var list=selSubjects();
-    h+='<div class="ob-head"><h1>واقف عند فين؟</h1><p>اكتب واقف عند أنهي محاضرة، وآخر واحدة نزلت، والمحاضرة بتاخد منك قد إيه.</p></div>';
+    h+='<div class="ob-head"><h1>مراكم كام محاضرة؟</h1><p>لكل مادة: عدد المحاضرات اللي وراك، والمحاضرة بتاخد منك قد إيه، وفيه مراجعات ولا لأ.</p></div>';
     if(!list.length){ h+='<div class="card pad"><p class="hint">ارجع خطوة لورا واختار المواد الأول.</p></div>'; }
     list.forEach(function(k){
-      var s=state.subs[k];
-      h+='<div class="card pad" style="margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><b style="font-size:15.5px;flex:1">'+esc(k)+'</b>'+
-         '<button class="btn ghost sm" type="button" data-mode="'+esc(k)+'">'+(s.mode==='hrs'?'بالمحاضرات':'بالساعات')+'</button></div>';
-      if(s.mode==='hrs'){
-        h+='<div class="field" style="margin:0"><label>عندك كام ساعة متراكمة؟</label><input class="in" type="number" min="0.5" max="200" step="0.5" data-f="hours" data-k="'+esc(k)+'" value="'+num(s.hours||6)+'"></div>';
-      } else {
-        h+='<div class="three" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">'+
-           '<div><label class="lbl-sm">واقف عند</label><input class="in" type="number" min="0" max="99" data-f="stopped" data-k="'+esc(k)+'" value="'+esc(s.stopped)+'"></div>'+
-           '<div><label class="lbl-sm">آخر محاضرة</label><input class="in" type="number" min="0" max="99" data-f="last" data-k="'+esc(k)+'" value="'+esc(s.last)+'"></div>'+
-           '<div><label class="lbl-sm">مدة الدرس</label><input class="in" type="number" min="0.5" max="8" step="0.5" data-f="hrs" data-k="'+esc(k)+'" value="'+num(s.hrs||2)+'"></div>'+
-           '</div>';
-      }
-      h+='<div class="sum" id="sum-'+esc(k)+'">'+sumText(k)+'</div></div>';
+      if(!state.subs[k]) state.subs[k]=subInit();
+      var s2=state.subs[k];
+      var zero=(num(s2.owed)===0);
+      h+='<div class="card pad" style="margin-bottom:10px">'+
+         '<div class="subhead"><b>'+esc(k)+'</b>'+(zero?'<span class="pillz">مش مراكم فيها</span>':'')+'</div>'+
+         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+           '<div><label class="lbl-sm">مراكم كام محاضرة</label><input class="in" type="number" min="0" max="99" step="1" data-f="owed" data-k="'+esc(k)+'" value="'+((s2.owed===null||s2.owed===undefined||s2.owed==='')?'':esc(s2.owed))+'"></div>'+
+           '<div><label class="lbl-sm">المحاضرة كام ساعة</label><input class="in" type="number" min="0.5" max="8" step="0.5" data-f="hrs" data-k="'+esc(k)+'" value="'+num(s2.hrs||2)+'"></div>'+
+         '</div>'+
+         '<button class="btn ghost sm" type="button" data-nothing="'+esc(k)+'" style="margin-top:8px">مش مراكم فيها</button>'+
+         '<div class="grp" style="margin-top:12px"><div class="lbl">فيه مراجعات؟</div><div class="chips">'+
+           REV.map(function(r){ return '<button class="chip" type="button" data-rev="'+r.k+'" data-k="'+esc(k)+'" aria-pressed="'+(((s2.review||'none')===r.k)?'true':'false')+'">'+r.t+'</button>' }).join('')+
+         '</div></div>'+
+         '<div class="sum" id="sum-'+esc(k)+'">'+sumText(k)+'</div></div>';
     });
   }
   if(step===3){
@@ -178,8 +189,30 @@ function renderStep(){
        PREFS.map(function(p){ return '<button class="chip" type="button" data-pref="'+p.k+'" aria-pressed="'+(sc.prefs.indexOf(p.k)>-1?'true':'false')+'">'+p.t+'</button>' }).join('')+
        '</div><p class="hint" style="margin-top:10px">اختار واحد أو أكتر. الخطة هتحط المهام الثقيلة في الوقت اللي بتحبه.</p></div>';
   }
+  if(step===4){
+    var sc2=state.sched;
+    if(!sc2.center) sc2.center={days:[],time:'17:00'};
+    if(!sc2.drops) sc2.drops={mode:'daily',days:[],unknown:false};
+    h+='<div class="ob-head"><h1>بتدرس إزاي؟</h1><p>عشان نحسب وقت السنتر، ونعرف المحاضرات بتتنزل إمتى.</p></div>';
+    h+='<div class="card pad"><div class="chips" id="studyChips">'+
+       STUDY.map(function(o){ return '<button class="chip" type="button" data-study="'+o.k+'" aria-pressed="'+(sc2.study===o.k?'true':'false')+'">'+o.t+'</button>' }).join('')+
+       '</div></div>';
+    if(sc2.study!=='online'){
+      h+='<div class="sec"><h2>أيام السنتر</h2></div><div class="card pad">'+
+         '<div class="chips">'+dayChips(sc2.center.days,'cday')+'</div>'+
+         '<div style="margin-top:12px;max-width:220px">'+timeField('oCenterTime','بتوصل السنتر الساعة',sc2.center.time)+'</div>'+
+         '</div>';
+    }
+    {
+      h+='<div class="sec"><h2>الدروس الجديدة بتتنزل إمتى؟</h2></div><div class="card pad">'+
+         '<div class="chips">'+DROPS.map(function(o){ return '<button class="chip" type="button" data-drop="'+o.k+'" aria-pressed="'+((sc2.drops.unknown?'unknown':sc2.drops.mode)===o.k?'true':'false')+'">'+o.t+'</button>' }).join('')+'</div>';
+      if(!sc2.drops.unknown && sc2.drops.mode==='days'){
+        h+='<div class="chips" style="margin-top:10px">'+dayChips(sc2.drops.days,'dday')+'</div>';
+      }
+      h+='<p class="hint" style="margin-top:10px">اليوم بس اللي بيهمنا في الأونلاين — الساعة مش مهمة.</p></div>';
+    }
+  }
   $('#obBody').innerHTML=h;
-  if(step===4) renderAppts();
   if(step===5) renderLast();
   bindStep();
 }
@@ -189,36 +222,22 @@ function subOpt(nm,tag,defOn){
   return '<button class="subopt" type="button" data-sub="'+esc(nm)+'" aria-pressed="'+(on?'true':'false')+'">'+
     '<span class="box">'+(on?'✓':'')+'</span><span class="nm">'+esc(nm)+(tag?'<span class="meta">'+esc(tag)+'</span>':'')+'</span></button>';
 }
-function renderAppts(){
-  var s=state.sched;
-  var box=$('#obBody');
-  var h='<div class="ob-head"><h1>عندك مواعيد ثابتة؟</h1><p>دروس، سنتر، حصص أونلاين، أو أي حاجة بتحجز وقتك. لو مفيش، كمّل عادي.</p></div>';
+function apptsHTML(){
+  var s=state.sched, h='';
   if(!s.items.length){
-    h+='<div class="card pad" style="text-align:center"><p class="hint">لسه مفيش مواعيد. ضيف اللي عندك، أو كمّل.</p></div>';
+    h+='<div class="card pad" style="text-align:center"><p class="hint">لسه مفيش مواعيد. ضيف اللي عندك، أو كمّل عادي.</p></div>';
   } else {
     s.items.forEach(function(it,i){ h+=itemCard(it,i) });
   }
   h+='<button class="btn ghost block sm" type="button" id="oAddItem">+ ضيف موعد</button>';
-  h+='<div class="sec"><h2>الدروس الجديدة بتنزل إمتى؟</h2></div>';
-  h+='<div class="card pad"><div class="chips" id="dropChips">'+
-     [['none','مش منتظم'],['daily','كل يوم'],['days','أيام معينة']].map(function(o){
-       return '<button class="chip" type="button" data-drop="'+o[0]+'" aria-pressed="'+(s.drops.mode===o[0]?'true':'false')+'">'+o[1]+'</button>' }).join('')+
-     '</div>';
-  if(s.drops.mode==='days'){
-    h+='<div class="chips" style="margin-top:10px" id="dropDays">'+dayChips(s.drops.days,'dday')+'</div>';
-  }
-  if(s.drops.mode!=='none'){
-    h+='<div style="margin-top:12px;max-width:180px">'+timeField('oDropTime','بتنزل الساعة',s.drops.time)+'</div>';
-  }
-  h+='<p class="hint" style="margin-top:10px">بنحجز لك وقت للدروس الجديدة قبل ما تتراكم.</p></div>';
-  box.innerHTML=h;
+  return h;
 }
 function renderLast(){
   var s=state.sched, sq=hasSchoolQ(), h='';
-  h+= sq
-    ? '<div class="ob-head"><h1>بتروح المدرسة الأسبوع ده؟</h1><p>لو بتروح، قول أي أيام ومن إمتى لإمتى، وهنحسب الوقت ده مشغول.</p></div>'
-    : '<div class="ob-head"><h1>إيه اللي بيوقفك؟</h1><p>آخر حاجة، وبعدها خطتك جاهزة.</p></div>';
+  h+='<div class="ob-head"><h1>عندك مواعيد مهمة الأسبوع ده؟</h1><p>مش جدول يومي — الحاجات اللي بتاخد وقت طويل بس: درس ٣ ساعات، مراجعة مع حد، حاجة بتحجز منك نص يوم. ضيفها وهنحسبها مشغولة.</p></div>';
+  h+=apptsHTML();
   if(sq){
+    h+='<div class="sec"><h2>بتروح المدرسة الأسبوع ده؟</h2></div>';
     h+='<div class="card pad"><div class="chips">'+
        '<button class="chip" type="button" data-school="1" aria-pressed="'+(s.school.on?'true':'false')+'">بروح</button>'+
        '<button class="chip" type="button" data-school="0" aria-pressed="'+(s.school.on?'false':'true')+'">مش بروح</button></div>';
@@ -229,7 +248,7 @@ function renderLast(){
     }
     h+='</div>';
   }
-  h+= sq ? '<div class="sec"><h2>إيه اللي بيوقفك؟</h2></div>' : '';
+  h+= sq ? '<div class="sec"><h2>إيه اللي بيوقفك؟</h2></div>' : '<div class="sec"><h2>إيه اللي بيوقفك؟</h2></div>';
   h+='<div class="card pad"><div class="chips" id="probChips"></div>'+
      '<div class="field" style="margin:14px 0 0"><label for="oExam">أقرب امتحان (اختياري)</label><input class="in" type="date" id="oExam" value="'+esc(state.exam)+'"></div>'+
      '<div class="field" style="margin:12px 0 0"><label for="oNote">أي حاجة تانية (اختياري)</label><textarea class="in" id="oNote" rows="2" placeholder="مثال: بحب الإنجليزي وبذاكرها أسرع">'+esc(state.note)+'</textarea></div></div>';
@@ -269,34 +288,39 @@ function bindStep(){
   }
   if(step===1){
     $$('#obBody [data-sub]').forEach(function(b){b.onclick=function(){
-      var nm=b.dataset.sub, s2=state.subs[nm]||{mode:'lec',stopped:'',last:'',hrs:2};
+      var nm=b.dataset.sub, s2=state.subs[nm]||subInit();
       s2.on = !(s2.on!==false);
       state.subs[nm]=s2; save(); renderStep();
     }});
     $$('#obBody [data-spec]').forEach(function(b){b.onclick=function(){
       var nm=b.dataset.spec;
-      if(state.profile.spec===nm){ state.profile.spec=''; state.subs[nm]={on:false,mode:'lec',stopped:'',last:'',hrs:2}; }
+      if(state.profile.spec===nm){ state.profile.spec=''; var o=subInit(); o.on=false; state.subs[nm]=o; }
       else {
         if(state.profile.spec && state.subs[state.profile.spec]) state.subs[state.profile.spec].on=false;
-        state.profile.spec=nm; state.subs[nm]={on:true,mode:'lec',stopped:'',last:'',hrs:2};
+        state.profile.spec=nm; state.subs[nm]=subInit();
       }
       save(); renderStep();
     }});
     var add=$('#oAddSub'); if(add) add.onclick=function(){
       var nm=prompt('اسم المادة؟'); if(!nm) return; nm=nm.trim(); if(!nm) return;
-      state.subs[nm]={on:true,mode:'lec',stopped:'',last:'',hrs:2,custom:true}; save(); renderStep();
+      var o=subInit(); o.custom=true; state.subs[nm]=o; save(); renderStep();
     };
   }
   if(step===2){
     $$('#obBody [data-f]').forEach(function(inp){inp.onchange=function(){
-      var k=inp.dataset.k, f=inp.dataset.f, s2=state.subs[k]||{on:true,mode:'lec'};
-      if(f==='hrs'||f==='hours') s2[f]=num(inp.value)||0; else s2[f]=inp.value;
+      var k=inp.dataset.k, f=inp.dataset.f, s2=state.subs[k]||subInit();
+      if(f==='hrs') s2.hrs=num(inp.value)||2;
+      else if(f==='owed') s2.owed=(inp.value==='')?null:Math.max(0,Math.round(num(inp.value)));
       state.subs[k]=s2; save();
       var box=document.getElementById('sum-'+k); if(box) box.innerHTML=sumText(k);
     }});
-    $$('#obBody [data-mode]').forEach(function(b){b.onclick=function(){
-      var k=b.dataset.mode, s2=state.subs[k];
-      s2.mode = s2.mode==='hrs' ? 'lec' : 'hrs'; save(); renderStep();
+    $$('#obBody [data-nothing]').forEach(function(b){b.onclick=function(){
+      var k=b.dataset.nothing, s2=state.subs[k]||subInit();
+      s2.owed=0; state.subs[k]=s2; save(); renderStep();
+    }});
+    $$('#obBody [data-rev]').forEach(function(b){b.onclick=function(){
+      var k=b.dataset.k, s2=state.subs[k]||subInit();
+      s2.review=b.dataset.rev; state.subs[k]=s2; save(); renderStep();
     }});
   }
   if(step===3){
@@ -309,29 +333,40 @@ function bindStep(){
     }});
   }
   if(step===4){
-    var add=$('#oAddItem'); if(add) add.onclick=function(){
-      s.items.push({type:'lesson',title:'',day:new Date().getDay(),from:'18:00',to:'20:00'});
-      save(); renderAppts(); bindAppts();
-    };
-    bindAppts();
+    $$('#obBody [data-study]').forEach(function(b){b.onclick=function(){
+      s.study=b.dataset.study; save(); renderStep();
+    }});
+    $$('#obBody [data-cday]').forEach(function(b){b.onclick=function(){
+      var i=+b.dataset.cday, k=s.center.days.indexOf(i);
+      if(k>-1) s.center.days.splice(k,1); else s.center.days.push(i);
+      b.setAttribute('aria-pressed',k>-1?'false':'true'); save();
+    }});
+    var ct=$('#oCenterTime'); if(ct) ct.onchange=function(){ s.center.time=this.value; save() };
     $$('#obBody [data-drop]').forEach(function(b){b.onclick=function(){
-      s.drops.mode=b.dataset.drop; save(); renderAppts(); bindAppts();
+      var m=b.dataset.drop;
+      s.drops.unknown=(m==='unknown');
+      s.drops.mode=(m==='unknown')?'daily':m;
+      save(); renderStep();
     }});
     $$('#obBody [data-dday]').forEach(function(b){b.onclick=function(){
       var i=+b.dataset.dday, k=s.drops.days.indexOf(i);
       if(k>-1) s.drops.days.splice(k,1); else s.drops.days.push(i);
       b.setAttribute('aria-pressed',k>-1?'false':'true'); save();
     }});
-    var dt=$('#oDropTime'); if(dt) dt.onchange=function(){ s.drops.time=this.value; save() };
   }
   if(step===5){
+    var add=$('#oAddItem'); if(add) add.onclick=function(){
+      s.items.push({type:'lesson',title:'',day:new Date().getDay(),from:'18:00',to:'20:00'});
+      save(); renderLast(); bindStep();
+    };
+    bindAppts();
     $$('#obBody [data-school]').forEach(function(b){b.onclick=function(){
       s.school.on = b.dataset.school==='1'; save(); renderLast(); bindStep();
     }});
     $$('#obBody [data-sday]').forEach(function(b){b.onclick=function(){
       var i=+b.dataset.sday, k=s.school.days.indexOf(i);
       if(k>-1) s.school.days.splice(k,1); else s.school.days.push(i);
-      b.setAttribute('aria-pressed',k>-1?'false':'true'); save(); 
+      b.setAttribute('aria-pressed',k>-1?'false':'true'); save();
       var fb=$('#freeBox'); if(fb) fb.innerHTML=freeSummary();
     }});
     var sf=$('#oSchFrom'); if(sf) sf.onchange=function(){ s.school.from=this.value; save(); var fb=$('#freeBox'); if(fb) fb.innerHTML=freeSummary() };
@@ -342,14 +377,13 @@ function bindStep(){
 }
 function bindAppts(){
   var s=state.sched;
-  $$('#obBody [data-itype]').forEach(function(b){b.onclick=function(){
-    s.items[+b.dataset.itype].type=b.dataset.v; save(); renderAppts(); bindAppts();
-  }});
+  var refresh=function(){ save(); renderLast(); bindStep(); };
+  $$('#obBody [data-itype]').forEach(function(b){b.onclick=function(){ s.items[+b.dataset.itype].type=b.dataset.v; refresh() }});
   $$('#obBody [data-ititle]').forEach(function(inp){inp.oninput=function(){ s.items[+inp.dataset.ititle].title=inp.value; save() }});
   $$('#obBody [data-iday]').forEach(function(sel){sel.onchange=function(){ s.items[+sel.dataset.iday].day=+sel.value; save() }});
   $$('#obBody [data-ifrom]').forEach(function(inp){inp.onchange=function(){ s.items[+inp.dataset.ifrom].from=inp.value; save() }});
   $$('#obBody [data-ito]').forEach(function(inp){inp.onchange=function(){ s.items[+inp.dataset.ito].to=inp.value; save() }});
-  $$('#obBody [data-idel]').forEach(function(b){b.onclick=function(){ s.items.splice(+b.dataset.idel,1); save(); renderAppts(); bindAppts() }});
+  $$('#obBody [data-idel]').forEach(function(b){b.onclick=function(){ s.items.splice(+b.dataset.idel,1); refresh() }});
 }
 function validate(){
   if(step===0){ if(!state.profile.name) return 'اكتب اسمك الأول.'; if(!gdef()) return 'اختار السنة الدراسية.'; return '' }
@@ -357,9 +391,9 @@ function validate(){
   if(step===2){
     var bad='';
     selSubjects().forEach(function(k){
-      var s=state.subs[k];
-      if(s.mode==='hrs'){ if(!num(s.hours)) bad=bad||('اكتب عدد الساعات الواقفة في '+k+'.'); }
-      else { if(!num(s.last)) bad=bad||('اكتب آخر محاضرة نزلت في '+k+'.'); }
+      var s=state.subs[k]||{};
+      if(s.owed===null||s.owed===undefined||s.owed==='') bad=bad||('قول مراكم كام محاضرة في '+k+'، أو اختار «مش مراكم فيها».');
+      else if(!num(s.hrs)) bad=bad||('اكتب المحاضرة بتاخد كام ساعة في '+k+'.');
     });
     return bad;
   }
@@ -374,6 +408,9 @@ function validate(){
     return e;
   }
   if(step===5){
+    var e2='';
+    state.sched.items.forEach(function(it){ if(dur(it.from,it.to)<=0) e2=e2||('فيه موعد نهايته قبل بدايته.'); });
+    if(e2) return e2;
     if(hasSchoolQ()&&state.sched.school.on&&!state.sched.school.days.length) return 'اختار أيام المدرسة، أو قول إنك مش بتروح.';
     if(weekFree()<=0) return 'مفيش وقت فاضي في الأسبوع. راجع النوم والمواعيد.';
     return '';
@@ -399,6 +436,10 @@ function replan(offset,opts){ var p=NZEngine.replan(engineState(),opts); if(!p){
 
 
 function title(t){ if(t.name) return t.name; return t.lec ? ('محاضرة '+t.lec) : 'مذاكرة'; }
+function titleHTML(t){
+  var base=esc(title(t));
+  return '<span class="tlec">'+base+'</span><span class="tsep">—</span><span class="tsub" style="color:'+subjColor(t.sub)+'">'+esc(t.sub)+'</span>';
+}
 function subjColor(n){
   var pal=['#0e4d3a','#1f6f8b','#8a5a2b','#6b4c9a','#a33a3a','#2f6b3a','#8a6a12','#3a4a43'];
   var h=0; for(var i=0;i<n.length;i++) h=(h*31+n.charCodeAt(i))%997;
@@ -416,11 +457,16 @@ function streak(){
   }
   return n;
 }
+function streakWord(n){
+  if(n===2) return 'يومين ورا بعض';
+  if(n>=3&&n<=10) return 'أيام ورا بعض';
+  return 'يوم ورا بعض';
+}
 function paintStreak(){ var n=streak(); var c=$('#streakChip'); c.style.display=n?'':'none'; $('#streakNum').textContent=n }
 function go(tab){
   var hasPlan=!!(state&&state.plan);
-  ['auth','load','ob','today','week','me'].forEach(function(v){ var el=$('#v-'+v); if(!el) return; el.classList.toggle('hidden', v!==tab); if(v===tab){ el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade') } });
-  $('#tabs').classList.toggle('hidden', !hasPlan || tab==='ob' || tab==='auth' || tab==='load');
+  ['auth','load','ob','today','week','me','pro'].forEach(function(v){ var el=$('#v-'+v); if(!el) return; el.classList.toggle('hidden', v!==tab); if(v===tab){ el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade') } });
+  $('#tabs').classList.toggle('hidden', !hasPlan || tab==='ob' || tab==='auth' || tab==='load' || tab==='pro');
   $$('#tabs .tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===tab) });
   window.scrollTo({top:0});
 }
@@ -462,7 +508,7 @@ function renderToday(){
   var pct = st.total? Math.round(st.done/st.total*100):0;
   var h='<div class="t-head"><div class="t-date" style="display:flex;align-items:center;gap:8px"><span style="flex:1">'+d.name+' '+dt.getDate()+'/'+(dt.getMonth()+1)+examLine+'</span><button class="mini" id="tEdit" type="button">'+(state.edit?'خلصت التعديل':'تعديل')+'</button></div>';
   var closed=!!d.closed;
-  h+='<h1>'+(closed? 'قفلنا النهاردة' : (st.total? (st.done>=st.total?'خلصت النهاردة':'النهاردة عندك '+st.total+(st.total>2?' مهام':' مهمة')) : 'يوم راحة'))+'</h1>';
+  h+='<h1>'+(closed? 'قفلنا النهاردة' : (st.total? (st.done>=st.total?'خلصت النهاردة':(st.total===1?'النهاردة عندك مهمة واحدة':(st.total===2?'النهاردة عندك مهمتين':'النهاردة عندك '+st.total+' مهام'))) : 'يوم راحة'))+'</h1>';
   h+='<p>'+(closed? 'الباقي اتوزع على الأيام اللي جاية، ومفيش حاجة اتلغت.' : (st.total? (st.total-st.done>0? 'فاضل '+fmt(st.h-st.hd)+' ساعة بس. ابدأ بأول واحدة ومش لازم تخلص كل حاجة.' : 'قفلت النهاردة كله.') : 'مفيش مهام النهاردة.'))+'</p></div>';
   if(st.total && st.done>=st.total && !closed){
     h+='<div class="congrats"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#b98d2b" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M7.8 12.4l2.7 2.7 5.7-5.9"/></svg><b>يوم كامل، من أوله لآخره</b><p>ده اللي بيفرق فعلاً — مش الساعات، الالتزام. بكرة نكمّل.</p></div>';
@@ -472,6 +518,7 @@ function renderToday(){
   }
   h+='<div class="card stat-card"><div class="ring" style="--deg:'+(pct*3.6)+'deg"><b>'+frac(st.done,st.total)+'</b></div>'+
      '<div class="sc"><b>'+(st.total? fmt(st.hd)+' من '+fmt(st.h)+' ساعة':'مفيش شغل')+'</b><span>تقدمك النهاردة</span><div class="bar"><i style="width:'+pct+'%"></i></div></div></div>';
+  h+='<button class="upstrip" id="tPro" type="button"><b>ترقية</b><span>خطة Pro — 400ج شهريا</span><i>‹</i></button>';
   if(st.total && st.done<st.total){
     h+='<div class="timer"><span class="tt" id="tt">25:00</span><span class="tl" id="tl">٢٥ دقيقة شغل، وبعدها ٥ دقايق راحة</span>'+
        '<div class="tbtns"><button id="tStart" class="solid" type="button">ابدأ</button><button id="tReset" type="button">تصفير</button></div></div>';
@@ -483,8 +530,8 @@ function renderToday(){
     d.tasks.forEach(function(t,ti){
       var isNext=(ti===nextIdx);
       h+='<li class="task'+(t.done?' done':'')+(isNext?' next':'')+'"><button class="cb" type="button" role="checkbox" aria-checked="'+(t.done?'true':'false')+'" data-d="'+idx+'" data-t="'+ti+'">'+(t.done?'✓':'')+'</button>'+
-        '<div class="body"><div class="t1">'+esc(title(t))+(t.parts>1?' <span style="color:#5d6f67;font-weight:600">(جزء '+t.part+' من '+t.parts+')</span>':'')+'</div>'+
-        '<div class="t2">'+(isNext?'<span class="here">ابدأ من هنا</span>':'')+(t.at?'<span class="tag time" dir="ltr">'+esc(niceTime(t.at))+'</span>':'')+'<span class="tag time">'+fmt(t.hours)+' ساعة</span><span class="tag" style="background:'+subjColor(t.sub)+'1a;color:'+subjColor(t.sub)+'"><i class="dt" style="background:'+subjColor(t.sub)+'"></i>'+esc(t.sub)+'</span></div>'+
+        '<div class="body"><div class="t1">'+titleHTML(t)+(t.parts>1?' <span class="partno">(جزء '+t.part+' من '+t.parts+')</span>':'')+'</div>'+
+        '<div class="t2">'+(isNext?'<span class="here">ابدأ من هنا</span>':'')+(t.at?'<span class="tag time" dir="ltr">'+esc(niceTime(t.at))+'</span>':'')+'<span class="tag time">'+fmt(t.hours)+' ساعة</span></div>'+
         (t.why?'<div class="why">'+esc(t.why)+'</div>':'')+
         (state.edit?'<div class="trow"><button class="mini" data-tm="'+ti+'" type="button">أجّلها لبكرة</button><button class="mini del" data-td="'+ti+'" type="button">امسحها</button></div>':'')+
         '</div></li>';
@@ -506,6 +553,7 @@ function renderToday(){
   }
   box.innerHTML=h;
   $$('#v-today .cb').forEach(function(b){ b.onclick=function(){ toggleTask(+b.dataset.d,+b.dataset.t) } });
+  var pr=$('#tPro'); if(pr) pr.onclick=function(){ renderPro(); go('pro') };
   var stt=$('#tStart'); if(stt) stt.onclick=function(){ timer.run? pauseTimer():startTimer() };
   var rs=$('#tReset'); if(rs) rs.onclick=function(){ stopTimer(); timer.mode='work'; timer.left=25*60; paintTimer() };
   var dn=$('#tDone'); if(dn) dn.onclick=function(){
@@ -577,8 +625,8 @@ function renderWeek(){
     h+='<ul class="tasks">';
     d.tasks.forEach(function(t,ti){
       h+='<li class="task'+(t.done?' done':'')+'"><button class="cb" type="button" role="checkbox" aria-checked="'+(t.done?'true':'false')+'" data-d="'+di+'" data-t="'+ti+'">'+(t.done?'✓':'')+'</button>'+
-        '<div class="body"><div class="t1">'+esc(title(t))+(t.parts>1?' <span style="color:#5d6f67;font-weight:600">(جزء '+t.part+' من '+t.parts+')</span>':'')+'</div>'+
-        '<div class="t2"><span class="tag" style="background:'+subjColor(t.sub)+'1a;color:'+subjColor(t.sub)+'"><i class="dt" style="background:'+subjColor(t.sub)+'"></i>'+esc(t.sub)+'</span><span class="tag time">'+fmt(t.hours)+' ساعة</span></div></div></li>';
+        '<div class="body"><div class="t1">'+titleHTML(t)+(t.parts>1?' <span class="partno">(جزء '+t.part+' من '+t.parts+')</span>':'')+'</div>'+
+        '<div class="t2"><span class="tag time">'+fmt(t.hours)+' ساعة</span></div></div></li>';
     });
     h+='</ul></div>';
   });
@@ -605,6 +653,23 @@ function copyPlan(){
 }
 
 /* ---------- me ---------- */
+function renderPro(){
+  var box=$('#v-pro'); if(!box) return;
+  var h='<div class="prohead"><button class="mini" id="proBack" type="button">رجوع</button></div>';
+  h+='<h1 class="protitle">خطة Pro</h1>';
+  h+='<div class="offer">'+
+     '<div class="price"><b>400ج</b><span>شهريا</span></div>'+
+     '<ul>'+
+       '<li><i>\u2713</i>متابعة يومية على واتساب</li>'+
+       '<li><i>\u2713</i>تذكيرات الصبح وآخر اليوم</li>'+
+       '<li><i>\u2713</i>حلول أكتر</li>'+
+     '</ul>'+
+     '<a class="btn" href="https://wa.me/@nazzem.7?text=%D8%AE%D8%B7%D8%A9%20pro" target="_blank" rel="noopener">اشترك</a>'+
+     '</div>';
+  box.innerHTML=h;
+  $('#proBack').onclick=function(){ go('today') };
+  fixDigits(box);
+}
 function renderMe(){
   var box=$('#v-me'), plan=state.plan, s=planStats();
   var byS={};
@@ -616,7 +681,7 @@ function renderMe(){
     h+='<div class="idcard"><div class="idc"><span>رقم العضوية</span><b dir="ltr">'+esc(ME.student_code)+'</b></div>'+
        '<div class="idc"><span>الموبايل</span><b dir="ltr">'+esc(prettyPhone(ME.phone))+'</b></div></div>';
   }
-  h+='<div class="megrid"><div class="mebox"><b>'+streak()+'</b><span>يوم ورا بعض كاملين</span></div>'+
+  h+='<div class="megrid"><div class="mebox"><b>'+streak()+'</b><span>'+streakWord(streak())+'</span></div>'+
      '<div class="mebox"><b>'+fmt(leftH)+'س</b><span>فاضل من المتراكم</span></div>'+
      '<div class="mebox"><b>'+fmt(s.hd)+'س</b><span>ذاكرتها الأسبوع ده</span></div>'+
      '<div class="mebox"><b>'+frac(s.done,s.total)+'</b><span>مهام خلصتها</span></div></div>';
@@ -625,16 +690,6 @@ function renderMe(){
     h+='<div class="subrow"><span class="x">'+esc(k)+'</span><span class="p">'+fmt(o.left)+'س فاضلة · '+o.d+'/'+o.n+'</span></div>';
   });
   h+='</div>';
-  h+='<div class="offer">'+
-     '<h3>خطة Pro</h3>'+
-     '<div class="price"><b>٤٠٠</b><span>جنيه في الشهر</span></div>'+
-     '<ul>'+
-       '<li><i>✓</i>متابعة يومية على واتساب</li>'+
-       '<li><i>✓</i>تذكيرات الصبح وآخر اليوم</li>'+
-       '<li><i>✓</i>حلول أكتر</li>'+
-     '</ul>'+
-     '<a class="btn" href="https://wa.me/201037912544?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%D8%8C+%D8%B9%D8%A7%D9%8A%D8%B2+%D8%A3%D8%B4%D8%AA%D8%B1%D9%83+%D9%81%D9%8A+%D8%AE%D8%B7%D8%A9+Pro+%28%D9%A4%D9%A0%D9%A0+%D8%AC%D9%86%D9%8A%D9%87+%D9%81%D9%8A+%D8%A7%D9%84%D8%B4%D9%87%D8%B1%29." target="_blank" rel="noopener">اشترك على واتساب</a>'+
-     '<div class="fine">الموقع مجاني بالكامل، ومفيش دفع جوه الموقع.</div></div>';
   h+='<div class="sec"><h2>إعدادات</h2></div><div class="row">'+
      '<button class="btn ghost sm" id="mEdit" type="button">تعديل بياناتي</button>'+
      '<button class="btn ghost sm" id="mExp" type="button">نسخة احتياطية</button>'+
@@ -698,13 +753,12 @@ function rowToState(row){
   st.profile.spec=meta.spec||'';
   (row.subjects||[]).forEach(function(x){
     var k=x.k||x.key; if(!k) return;
-    st.subs[k]={on:x.on!==false,mode:x.mode||'lec',custom:!!x.custom,stopped:'',last:'',hrs:2};
+    st.subs[k]={on:x.on!==false,owed:null,hrs:num(x.hrs)||2,review:x.review||'none',custom:!!x.custom};
   });
   (row.backlog||[]).forEach(function(b){
     var k=b.k||b.key; if(!k) return;
-    var t=st.subs[k]||(st.subs[k]={on:true,mode:'lec',hrs:2});
-    t.stopped=(b.stopped==null?'':b.stopped); t.last=(b.last==null?'':b.last);
-    t.hrs=b.hrs||2; t.hours=(b.hours==null?'':b.hours);
+    var t=st.subs[k]||(st.subs[k]=subInit());
+    t.owed=(b.owed===undefined||b.owed===null)?null:num(b.owed);
   });
   if(sched) st.sched=sched;
   st.plan=plan;
@@ -719,8 +773,8 @@ function stateToRow(){
   var subs=[], back=[];
   Object.keys(state.subs||{}).forEach(function(k){
     var x=state.subs[k]||{};
-    subs.push({k:k,on:x.on!==false,mode:x.mode||'lec',custom:!!x.custom});
-    if(x.stopped||x.last||x.hours||x.hrs) back.push({k:k,stopped:num(x.stopped),last:num(x.last),hours:num(x.hours),hrs:num(x.hrs)||0});
+    subs.push({k:k,on:x.on!==false,hrs:num(x.hrs)||2,review:x.review||'none',custom:!!x.custom});
+    if(x.owed!==null&&x.owed!==undefined&&x.owed!=='') back.push({k:k,owed:num(x.owed)});
   });
   var done=[], pend=[], hist=[], tk=todayKey(), todayTasks=[];
   var days=(state.plan&&state.plan.days)||[];
@@ -781,6 +835,9 @@ function pushNow(){
 
 function hydrate(){
   if(!state.sched) state.sched=fresh().sched;
+  if(!state.sched.study) state.sched.study='center';
+  if(!state.sched.center) state.sched.center={days:[],time:'17:00'};
+  if(!state.sched.drops) state.sched.drops={mode:'daily',days:[],unknown:false};
   if(!state.sched.items) state.sched.items=[];
   if(!state.sched.prefs) state.sched.prefs=['evening'];
   if(!state.log) state.log={};
@@ -854,7 +911,7 @@ function renderAuth(){
   h+='<label class="fl">الباسورد<input class="in" id="aPass" type="password" dir="ltr" placeholder="اكتب باسورد 6 حروف أو أكتر" autocomplete="'+(isIn?'current-password':'new-password')+'"></label>';
   if(authErr) h+='<div class="aerr">'+esc(authErr)+'</div>';
   h+='<button class="btn" id="aGo" type="button" style="width:100%;margin-top:14px"'+(authBusy?' disabled':'')+'>'+(authBusy?'لحظة…':(isIn?'ادخل':'اعمل الحساب'))+'</button>';
-  h+='<p class="hint" style="text-align:center;margin-top:12px">'+(isIn?'لسه معندكش حساب؟ ':'عندك حساب؟ ')+'<button class="lnk" id="aSwap" type="button">'+(isIn?'اعمل حساب':'ادخل')+'</button></p>';
+  h+='<button class="btn ghost" id="aSwap" type="button" style="width:100%;margin-top:10px">'+(isIn?'اعمل حساب جديد':'عندك حساب؟ سجل الدخول')+'</button>';
   h+='</div><p class="fine">بياناتك بتتحفظ في حسابك، وتقدر تنزّل نسخة منها في أي وقت من «بياناتي».</p></div>';
   box.innerHTML=h;
   $('#aGo').onclick=doAuth;

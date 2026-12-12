@@ -306,3 +306,20 @@ textarea.in{min-height:64px;resize:vertical}
 .idc{background:var(--mint);border:1px solid #D9E7DE;border-radius:16px;padding:11px 14px}
 .idc span{display:block;font-size:11px;font-weight:800;color:var(--muted)}
 .idc b{display:block;font-size:15px;font-weight:900;color:var(--pine);letter-spacing:.4px;margin-top:2px;font-variant-numeric:tabular-nums}
+
+/* ---------- ترقية + صفحة Pro + عنوان المهمة بمادته ---------- */
+.upstrip{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:11px 14px;
+  background:#FBF6E6;border:1px solid #EADFC0;border-radius:16px;font:inherit;cursor:pointer;text-align:start}
+.upstrip b{font-size:13px;font-weight:900;color:#7A5A12;background:#F3E4B8;border-radius:999px;padding:3px 10px}
+.upstrip span{flex:1;font-size:12.5px;font-weight:700;color:#8A6A20}
+.upstrip i{font-style:normal;font-size:18px;color:#B08A2E;line-height:1}
+.prohead{display:flex;align-items:center;margin:2px 0 6px}
+.protitle{font-size:27px;font-weight:900;letter-spacing:-.8px;margin:0 0 12px}
+.t1 .tlec{font-weight:800}
+.t1 .tsep{color:#9AA9A1;font-weight:700;margin:0 5px}
+.t1 .tsub{font-weight:900}
+.partno{color:#5d6f67;font-weight:600;font-size:13px}
+.subhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.subhead b{font-size:15.5px;flex:1}
+.pillz{font-size:11px;font-weight:900;color:var(--pine);background:var(--mint);border-radius:999px;padding:3px 9px}
+.offer .price b{font-size:34px}
