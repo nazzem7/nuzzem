@@ -125,6 +125,9 @@ textarea.in{min-height:64px;resize:vertical}
 .ring{width:88px;height:88px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;background:conic-gradient(var(--pine-2) var(--deg,0deg),#EDEAE0 0);position:relative}
 .ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}
 .ring b{position:relative;font-size:19px;font-weight:900;color:var(--pine);letter-spacing:-.5px}
+.ring.full{background:conic-gradient(#D9B24A 0deg,#E9CE84 360deg);box-shadow:0 0 0 4px rgba(217,178,74,.16),0 10px 24px rgba(180,140,40,.22)}
+.ring.full::before{background:linear-gradient(160deg,#FFF9E8,#FBF0CE)}
+.ring.full b{font-size:30px;color:#A8801F;text-shadow:0 1px 0 #fff}
 .sc{flex:1;min-width:0}
 .sc b{display:block;font-size:19px;font-weight:900;letter-spacing:-.5px}
 .sc span{display:block;font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px}
@@ -152,6 +155,9 @@ textarea.in{min-height:64px;resize:vertical}
 .tag .dt{width:6px;height:6px;border-radius:50%;display:inline-block}
 .why{font-size:11.5px;color:#7C8B82;font-weight:700;margin-top:6px}
 .actions{display:grid;gap:10px;margin-top:16px}
+.advice{margin-top:12px;padding:14px 16px;border-radius:var(--r);background:var(--mint);border:1px solid #D7E5DE;display:flex;flex-direction:column;gap:3px}
+.advice .tiny{font-size:10px;font-weight:800;color:#7C8F87;letter-spacing:.6px}
+.advice b{font-size:14.5px;font-weight:900;color:var(--pine);letter-spacing:-.3px;line-height:1.45}
 .congrats{background:linear-gradient(160deg,#FDF6E2,#FAF0D3);border:1px solid #EFDFB6;border-radius:var(--r);padding:22px;margin-top:14px;text-align:center;box-shadow:var(--sh)}
 .congrats svg{display:block;margin:0 auto 8px}
 .congrats b{display:block;font-size:18px;margin-top:4px;color:#6B5622;letter-spacing:-.4px}
@@ -275,9 +281,13 @@ textarea.in{min-height:64px;resize:vertical}
   .t-head h1{font-size:27px}
   .t-head{margin:2px 0 14px}
   .ob-head h1{font-size:26px}
-  .stat-card{padding:15px;gap:14px}
+  .stat-card{padding:15px;gap:12px}
   .ring{width:74px;height:74px}
   .ring b{font-size:16px}
+  .ring.full b{font-size:26px}
+  .sc b{font-size:16px}
+  .upstrip{padding:13px 14px;border-radius:16px}
+  .upstrip b{font-size:15px}
   .tt{font-size:38px}
 }
 
@@ -308,16 +318,17 @@ textarea.in{min-height:64px;resize:vertical}
 .idc b{display:block;font-size:15px;font-weight:900;color:var(--pine);letter-spacing:.4px;margin-top:2px;font-variant-numeric:tabular-nums}
 
 /* ---------- ترقية + صفحة Pro + عنوان المهمة بمادته ---------- */
-.upstrip{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:11px 14px;
-  background:#FBF6E6;border:1px solid #EADFC0;border-radius:16px;font:inherit;cursor:pointer;text-align:start}
-.upstrip b{font-size:13px;font-weight:900;color:#7A5A12;background:#F3E4B8;border-radius:999px;padding:3px 10px}
-.upstrip span{flex:1;font-size:12.5px;font-weight:700;color:#8A6A20}
-.upstrip i{font-style:normal;font-size:18px;color:#B08A2E;line-height:1}
+.upstrip{display:flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;
+  padding:15px 17px;border-radius:18px;background:linear-gradient(160deg,#1B3F6E,#0E2445 75%);color:#fff;border:0;
+  font-weight:900;font-size:16px;letter-spacing:-.3px;box-shadow:0 12px 26px rgba(14,36,69,.3);transition:transform .12s}
+.upstrip:active{transform:scale(.97)}
+.upstrip b{font-size:16px;font-weight:900;color:#fff;background:none;padding:0;letter-spacing:-.3px}
+.upstrip i{font-style:normal;font-size:19px;color:#8FB3E0;line-height:1;margin-top:-2px}
 .prohead{display:flex;align-items:center;margin:2px 0 6px}
 .protitle{font-size:27px;font-weight:900;letter-spacing:-.8px;margin:0 0 12px}
 .t1 .tlec{font-weight:800}
 .t1 .tsep{color:#9AA9A1;font-weight:700;margin:0 5px}
-.t1 .tsub{font-weight:900}
+.t1 .tsub{font-weight:900;display:inline-block;padding:2px 9px;border-radius:999px;border:1.5px solid;line-height:1.5;margin-inline-start:2px}
 .partno{color:#5d6f67;font-weight:600;font-size:13px}
 .subhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .subhead b{font-size:15.5px;flex:1}
