@@ -81,9 +81,19 @@ function teacherIndex(pos, t){
   }
   return best;
 }
+/* المسار الخفيف: مفيش شجرة وحدات/دروس — الطالب كتب المدرس وصل فين بالاسم
+   وكام محاضرة وراه وكام ساعة المحاضرة. ده كفاية للتخطيط. */
+function lightBacklog(s){
+  if(!s) return [];
+  var n=Math.round(num(s.backlogCount));
+  if(!(n>0)) return [];
+  var hrs=num(s.lectureHours)||2, out=[];
+  for(var i=1;i<=n;i++) out.push({u:0,l:0,c:i,hours:hrs,unitName:'',lessonName:'',named:false,light:true});
+  return out;
+}
 function backlogOf(s){
   var pos=positionsOf(s);
-  if(!pos.length) return [];
+  if(!pos.length) return lightBacklog(s);
   var upto=teacherIndex(pos, s.teacherAt);
   if(upto<0) return [];
   var watched={}; (s.watched||[]).forEach(function(k){ watched[k]=1 });
@@ -96,9 +106,10 @@ function unitsOf(state){
     var dd=dropDaysOf(s);
     if(!dd && s.centerDays && s.centerDays.length) dd=s.centerDays.slice();
     backlogOf(s).forEach(function(p){
-      out.push({sub:name, lec:p.c, unit:p.u, lesson:p.l, unitName:p.unitName, lessonName:p.lessonName,
+      out.push({sub:name, lec:p.c, unit:p.u||null, lesson:p.l||null, unitName:p.unitName, lessonName:p.lessonName,
         where:p.named?(p.unitName+' · '+p.lessonName):'',
-        hours:p.hours, kind:'backlog', order:p.u*10000+p.l*100+p.c,
+        atName:(s.teacherName||'').trim(),
+        hours:p.hours, kind:'backlog', order:p.light?p.c:(p.u*10000+p.l*100+p.c),
         parts:1, partHours:p.hours, dropDays:dd});
     });
   });

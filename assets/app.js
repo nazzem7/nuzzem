@@ -47,7 +47,7 @@ var TOTAL=6;
 var REV=[{k:'monthly',t:'شهري'},{k:'chapter',t:'على فصل'},{k:'unit',t:'على وحدة'}];
 var STUDY=[{k:'online',t:'أونلاين'},{k:'center',t:'سنتر'},{k:'both',t:'الاتنين'}];
 var DROPS=[{k:'days',t:'أيام محددة'},{k:'unknown',t:'مش عارف'}];
-function subInit(){ return {on:true,units:[],teacherAt:null,watched:[],center:null,centerDays:[],drop:{mode:'none',days:[]}} }
+function subInit(){ return {on:true,units:[],teacherAt:null,watched:[],center:null,centerDays:[],drop:{mode:'none',days:[]},teacherName:'',backlogCount:null,lectureHours:null,adv:false} }
 function subUnits(k){
   var s=state.subs[k]||subInit();
   if(!s.units) s.units=[];
@@ -99,9 +99,13 @@ function sumText(k){
   var s=state.subs[k]||{};
   var pos=NZEngine.positionsOf(s), tot=0;
   pos.forEach(function(p){ tot+=p.hours });
-  if(!pos.length) return 'لسه مفيش دروس. ضيف وحدة ودروس ومحاضرات.';
   var back=NZEngine.backlogOf(s), bh=0;
   back.forEach(function(p){ bh+=p.hours });
+  if(!pos.length){
+    if(!back.length) return 'لسه مفيش متراكم. اكتب المدرس وصل فين وكام محاضرة وراك.';
+    var rv0=(state.reviews||[]).filter(function(r){ return r.sub===k }).map(function(r){ return r.name||revKindLabel(r.kind) });
+    return 'المتراكم: <b>'+back.length+' محاضرة = '+fmt(bh)+' ساعة</b>'+(rv0.length?' + '+rv0.join(' و '):'');
+  }
   var rv=(state.reviews||[]).filter(function(r){ return r.sub===k }).map(function(r){ return r.name||revKindLabel(r.kind) });
   var rev=rv.length?' + '+rv.join(' و '):'';
   return 'المتراكم: <b>'+back.length+' محاضرة = '+fmt(bh)+' ساعة</b> من '+pos.length+' محاضرة في المنهج'+rev;
@@ -153,6 +157,40 @@ function hpdHint(v){
   return (num(v)&&num(v)<=6)
     ? 'هنبدأ بالساعات دي. وكل ما تخلص مهامك في الأسبوع، هنزوّدها شوية صغيرة لوحدنا — من غير ما اليوم يبقى مش ممكن تخلصه.'
     : 'حط رقم واقعي — الخطة مش هتحطلك أكتر منه في اليوم.';
+}
+function unitsEditor(k){
+  var s2=state.subs[k]||subInit(), pos=NZEngine.positionsOf(s2), h='';
+  h+='<div class="advbox">';
+  subUnits(k).forEach(function(u){
+    h+='<div class="unitbox"><div class="uhead"><span class="uno">وحدة '+u.no+'</span>'+
+       '<input class="in uname" data-uname="'+esc(k)+'" data-u="'+u.no+'" placeholder="اسم الوحدة — مثال: الوحدة الرابعة" value="'+esc(u.name||'')+'">'+
+       '<button class="mini del" type="button" data-udel="'+esc(k)+'" data-u="'+u.no+'">×</button></div>';
+    (u.lessons||[]).forEach(function(l){
+      h+='<div class="lessonbox"><div class="lhead"><span class="lno">درس '+l.no+'</span>'+
+         '<input class="in lname2" data-lname="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'" placeholder="اسم الدرس — مثال: الدرس الأول" value="'+esc(l.name||'')+'">'+
+         '<button class="mini del" type="button" data-ldel="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'">×</button></div>';
+      if((l.lectures||[]).length){
+        h+='<div class="leclist">';
+        l.lectures.forEach(function(c){
+          h+='<div class="lecrow"><span class="lname">محاضرة '+c.no+'</span>'+
+             '<input class="in lhrs" type="number" min="0.5" max="8" step="0.5" data-lhrs="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'" data-c="'+c.no+'" value="'+(num(c.hours)?esc(c.hours):'')+'" placeholder="2">'+
+             '<span class="lunit">ساعة</span>'+
+             '<button class="mini del" type="button" data-cdel="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'" data-c="'+c.no+'">×</button></div>';
+        });
+        h+='</div>';
+      }
+      h+='<button class="mini add" type="button" data-cadd="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'">+ محاضرة</button></div>';
+    });
+    h+='<button class="mini add" type="button" data-ladd="'+esc(k)+'" data-u="'+u.no+'">+ درس</button></div>';
+  });
+  h+='<div class="row2" style="margin-top:9px">'+
+     '<button class="btn ghost sm" type="button" data-uadd="'+esc(k)+'">+ وحدة</button>'+
+     (pos.length?'<button class="btn ghost sm" type="button" data-same="'+esc(k)+'">كل المحاضرات نفس المدة</button>':'')+
+     '</div>'+
+     (pos.length?'<p class="hint" style="margin-top:8px">اسم المحاضرة على المنصة بيبقى زي: محاضرة 1 — الدرس الأول — الوحدة الرابعة.</p>':'')+
+     '<button class="linky" type="button" data-pdf="'+esc(k)+'">استورد فهرس PDF (اختياري)</button>'+
+     '</div>';
+  return h;
 }
 function reviewsBlock(k){
   var all=revsAll(), mine=[];
@@ -228,63 +266,45 @@ function renderStep(){
   }
   if(step===2){
     var list=selSubjects(), hpd=state.profile.hoursPerDay;
-    h+='<div class="ob-head"><h1>منهجك وانت واقف فين</h1><p>لكل مادة: الوحدات، والدروس اللي جوه كل وحدة، والمحاضرات اللي في كل درس. وبعدها قول لنا المدرس وصل فين — اللي قبله هو المتراكم.</p></div>';
+    h+='<div class="ob-head"><h1>منهجك وانت واقف فين</h1><p>المهم هنا حاجتين لكل مادة: المدرس وصل فين، وكام محاضرة وراك. اكتبهم بالاسم وخلص. لو حابب تفصّل وحدات ودروس، فيه «أضف تفاصيل أكتر» تحت كل مادة — اختياري.</p></div>';
     h+='<div class="card pad" style="margin-bottom:10px"><label class="lbl-sm">بتقدر تذاكر كام ساعة في اليوم؟</label>'+
        '<input class="in" id="oHPD" type="number" min="0.5" max="14" step="0.5" value="'+(num(hpd)?esc(hpd):'')+'" placeholder="مثال: 3">'+
        '<p class="hint" id="hpdHint" style="margin-top:8px">'+hpdHint(hpd)+'</p></div>';
     if(!list.length){ h+='<div class="card pad"><p class="hint">ارجع خطوة لورا واختار المواد الأول.</p></div>'; }
     list.forEach(function(k){
       var s2=state.subs[k]||subInit(); subUnits(k);
-      var pos0=NZEngine.positionsOf(s2);
-      if(!s2.teacherAt && pos0.length){
-        var last0=pos0[pos0.length-1];
+      var pos=NZEngine.positionsOf(s2), tree=pos.length>0;
+      if(tree && !s2.teacherAt){
+        var last0=pos[pos.length-1];
         s2.teacherAt={unit:last0.u, lesson:last0.l, lecture:last0.c};
         state.subs[k]=s2; save();
       }
-      var pos=NZEngine.positionsOf(s2), back=NZEngine.backlogOf(s2), bh=0;
-      back.forEach(function(p){ bh+=p.hours });
+      var back=NZEngine.backlogOf(s2);
       var curU=s2.teacherAt?+s2.teacherAt.unit:(pos.length?pos[pos.length-1].u:0);
       var curL=s2.teacherAt?+s2.teacherAt.lesson:0;
       h+='<div class="card pad" style="margin-bottom:10px">'+
-         '<div class="subhead"><b>'+esc(k)+'</b>'+(pos.length?'<span class="pillz">'+back.length+'/'+pos.length+' متراكم</span>':'')+'</div>';
-      if(!pos.length){
-        h+='<p class="hint">لسه مفيش حاجة. ابدأ بوحدة، وبعدها الدروس والمحاضرات — أو استورد فهرس PDF.</p>';
+         '<div class="subhead"><b>'+esc(k)+'</b>'+(back.length?'<span class="pillz">'+back.length+' محاضرة متراكم</span>':'')+'</div>';
+      if(!tree){
+        /* المسار الخفيف: اسم الموضع + عدد المتراكم + مدة المحاضرة */
+        h+='<div class="field" style="margin:0 0 10px"><label class="lbl-sm">المدرس وصل فين؟</label>'+
+           '<input class="in" data-tname="'+esc(k)+'" placeholder="مثال: الوحدة الرابعة — الدرس الأول" value="'+esc(s2.teacherName||'')+'"></div>'+
+           '<div class="row2">'+
+             '<div><label class="lbl-sm">متراكم كام محاضرة؟</label>'+
+             '<input class="in" type="number" min="0" max="200" step="1" data-bcount="'+esc(k)+'" placeholder="مثال: 6" value="'+((s2.backlogCount===null||s2.backlogCount===undefined||s2.backlogCount==='')?'':esc(s2.backlogCount))+'"></div>'+
+             '<div><label class="lbl-sm">المحاضرة كام ساعة؟</label>'+
+             '<input class="in" type="number" min="0.5" max="8" step="0.5" data-lh="'+esc(k)+'" placeholder="مثال: 2" value="'+((s2.lectureHours===null||s2.lectureHours===undefined||s2.lectureHours==='')?'':esc(s2.lectureHours))+'"></div>'+
+           '</div>';
       } else {
         h+='<div class="posrow"><span class="plabel">المدرس وصل فين؟</span>'+
            '<select class="in ps" data-tu="'+esc(k)+'">'+subUnits(k).map(function(u){ return '<option value="'+u.no+'"'+(+u.no===curU?' selected':'')+'>وحدة '+u.no+'</option>' }).join('')+'</select>'+
            '<select class="in ps" data-tl="'+esc(k)+'">'+((unitByNo(k,curU)||{lessons:[]}).lessons||[]).map(function(l){ return '<option value="'+l.no+'"'+(+l.no===curL?' selected':'')+'>درس '+l.no+'</option>' }).join('')+'</select>'+
            '<select class="in ps" data-tc="'+esc(k)+'">'+((lessonByNo(unitByNo(k,curU),curL)||{lectures:[]}).lectures||[]).map(function(c){ return '<option value="'+c.no+'"'+((s2.teacherAt&&+s2.teacherAt.lecture===+c.no)?' selected':'')+'>محاضرة '+c.no+'</option>' }).join('')+'</select></div>';
       }
-      /* شجرة الوحدات */
-      subUnits(k).forEach(function(u){
-        h+='<div class="unitbox"><div class="uhead"><span class="uno">وحدة '+u.no+'</span>'+
-           '<input class="in uname" data-uname="'+esc(k)+'" data-u="'+u.no+'" placeholder="اسم الوحدة — مثال: الوحدة الرابعة" value="'+esc(u.name||'')+'">'+
-           '<button class="mini del" type="button" data-udel="'+esc(k)+'" data-u="'+u.no+'">×</button></div>';
-        (u.lessons||[]).forEach(function(l){
-          h+='<div class="lessonbox"><div class="lhead"><span class="lno">درس '+l.no+'</span>'+
-             '<input class="in lname2" data-lname="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'" placeholder="اسم الدرس — مثال: الدرس الأول" value="'+esc(l.name||'')+'">'+
-             '<button class="mini del" type="button" data-ldel="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'">×</button></div>';
-          if((l.lectures||[]).length){
-            h+='<div class="leclist">';
-            l.lectures.forEach(function(c){
-              h+='<div class="lecrow"><span class="lname">محاضرة '+c.no+'</span>'+
-                 '<input class="in lhrs" type="number" min="0.5" max="8" step="0.5" data-lhrs="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'" data-c="'+c.no+'" value="'+(num(c.hours)?esc(c.hours):'')+'" placeholder="2">'+
-                 '<span class="lunit">ساعة</span>'+
-                 '<button class="mini del" type="button" data-cdel="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'" data-c="'+c.no+'">×</button></div>';
-            });
-            h+='</div>';
-          }
-          h+='<button class="mini add" type="button" data-cadd="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'">+ محاضرة</button></div>';
-        });
-        h+='<button class="mini add" type="button" data-ladd="'+esc(k)+'" data-u="'+u.no+'">+ درس</button></div>';
-      });
-      h+='<div class="row2" style="margin-top:9px">'+
-         '<button class="btn ghost sm" type="button" data-uadd="'+esc(k)+'">+ وحدة</button>'+
-         '<button class="btn ghost sm" type="button" data-pdf="'+esc(k)+'">استورد فهرس PDF</button></div>'+
-         (pos.length?'<button class="btn ghost sm" type="button" data-same="'+esc(k)+'" style="margin-top:8px">كل المحاضرات نفس المدة</button>':'')+
-         (pos.length?'<p class="hint" style="margin-top:8px">اسم المحاضرة على المنصة بيبقى زي: محاضرة 1 — الدرس الأول — الوحدة الرابعة. اكتب اسم الدرس والوحدة عشان تلاقيها بعدين.</p>':'')+
-         '<div class="sum" id="sum-'+esc(k)+'">'+sumText(k)+'</div>'+
-         reviewsBlock(k)+'</div>';
+      h+='<div class="sum" id="sum-'+esc(k)+'">'+sumText(k)+'</div>';
+      h+=reviewsBlock(k);
+      h+='<button class="linky" type="button" data-adv="'+esc(k)+'">'+(s2.adv?'اقفل التفاصيل':'أضف تفاصيل أكتر')+'</button>';
+      if(s2.adv) h+=unitsEditor(k);
+      h+='</div>';
     });
 
     h+='<input type="file" id="oPdf" accept="application/pdf,text/plain" class="hidden">';
@@ -509,6 +529,29 @@ function bindStep(){
       s2.teacherAt={unit:+t.unit, lesson:+t.lesson, lecture:+sel.value};
       state.subs[k]=s2; save(); renderStep();
     }});
+    /* المسار الخفيف: اسم الموضع + عدد المتراكم + مدة المحاضرة */
+    $$('#obBody [data-tname]').forEach(function(inp){inp.oninput=function(){
+      var k=inp.dataset.tname, s2=state.subs[k]||subInit();
+      s2.teacherName=inp.value; state.subs[k]=s2; save();
+    }});
+    $$('#obBody [data-bcount]').forEach(function(inp){inp.onchange=function(){
+      var k=inp.dataset.bcount, s2=state.subs[k]||subInit();
+      var v=inp.value.trim();
+      s2.backlogCount=(v==='')?null:Math.max(0,Math.round(num(v)));
+      state.subs[k]=s2; save();
+      var sm=document.getElementById('sum-'+k); if(sm) sm.innerHTML=sumText(k);
+    }});
+    $$('#obBody [data-lh]').forEach(function(inp){inp.onchange=function(){
+      var k=inp.dataset.lh, s2=state.subs[k]||subInit();
+      var v=inp.value.trim();
+      s2.lectureHours=(v==='')?null:Math.max(0.5,num(v));
+      state.subs[k]=s2; save();
+      var sm=document.getElementById('sum-'+k); if(sm) sm.innerHTML=sumText(k);
+    }});
+    $$('#obBody [data-adv]').forEach(function(b){b.onclick=function(){
+      var k=b.dataset.adv, s2=state.subs[k]||subInit();
+      s2.adv=!s2.adv; state.subs[k]=s2; save(); renderStep();
+    }});
     /* استيراد PDF */
     $$('#obBody [data-pdf]').forEach(function(b){b.onclick=function(){
       var k=b.dataset.pdf, inp=$('#oPdf');
@@ -633,11 +676,21 @@ function validate(){
     if(!num(state.profile.hoursPerDay)) bad='قول بتقدر تذاكر كام ساعة في اليوم.';
     selSubjects().forEach(function(k){
       var s=state.subs[k]||{}, pos=NZEngine.positionsOf(s);
-      if(!pos.length){ bad=bad||('ضيف وحدات ودروس ومحاضرات لمادة '+k+'، أو استورد فهرس PDF.'); return }
+      if(!pos.length){
+        var raw=(s.backlogCount===null||s.backlogCount===undefined)?'':String(s.backlogCount).trim();
+        if(raw==='') { bad=bad||('قول في '+k+' متراكم كام محاضرة.'); return }
+        if(isNaN(parseFloat(raw))||num(raw)<0) { bad=bad||('رقم المحاضرات المتراكمة في '+k+' مش مفهوم.'); return }
+        if(!num(s.lectureHours)) { bad=bad||('قول المحاضرة في '+k+' كام ساعة.'); return }
+        if(num(raw)>0 && !(s.teacherName||'').trim()) { bad=bad||('اكتب في '+k+' المدرس وصل فين (اسم الوحدة أو الدرس).'); return }
+        return;
+      }
       var noH=pos.filter(function(p){ return !num(p.hours) }).length;
       if(noH) bad=bad||('فيه محاضرات من غير مدة في '+k+' — حط المتوسط.');
       if(!s.teacherAt) bad=bad||('قول المدرس وصل فين في '+k+'.');
     });
+    var anyBack=0;
+    selSubjects().forEach(function(k){ anyBack+=NZEngine.backlogOf(state.subs[k]||{}).length });
+    if(!anyBack) bad=bad||'مفيش متراكم في أي مادة. اكتب كام محاضرة وراك في مادة واحدة على الأقل.';
     selSubjects().forEach(function(k){
       var s2=state.subs[k]||{};
       var pos=NZEngine.positionsOf(s2), unnamed=[];
@@ -1220,11 +1273,13 @@ function hydrate(){
     if(!s2.units) s2.units=[];
     if(!s2.units.length && (s2.lecHours&&s2.lecHours.length || num(s2.owed)>0)){
       var n0=s2.lecHours&&s2.lecHours.length?s2.lecHours.length:Math.round(num(s2.owed));
-      var lecs=[];
-      for(var i0=0;i0<n0;i0++) lecs.push({no:i0+1, hours:(s2.lecHours&&num(s2.lecHours[i0]))||2});
-      s2.units=[{no:1,name:'',lessons:[{no:1,name:'',lectures:lecs}]}];
-      s2.teacherAt={unit:1,lesson:1,lecture:n0};
+      if(s2.backlogCount===undefined||s2.backlogCount===null) s2.backlogCount=n0;
+      if(s2.lectureHours===undefined||s2.lectureHours===null) s2.lectureHours=(s2.lecHours&&num(s2.lecHours[0]))||2;
     }
+    if(s2.teacherName===undefined) s2.teacherName='';
+    if(s2.backlogCount===undefined) s2.backlogCount=null;
+    if(s2.lectureHours===undefined) s2.lectureHours=null;
+    if(s2.adv===undefined) s2.adv=false;
     delete s2.lecHours; delete s2.owed; delete s2.hrs;
     if(!s2.watched) s2.watched=[];
     if(s2.teacherAt===undefined) s2.teacherAt=null;
