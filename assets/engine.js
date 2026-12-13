@@ -52,26 +52,62 @@ function raiseFor(log){
   }
   return Math.min(1.5, r2(n*0.25));
 }
+/* ---------- الوحدات والدروس والمحاضرات ---------- */
+function positionsOf(s){
+  var out=[], us=(s&&s.units)||[];
+  us.forEach(function(u){
+    (u.lessons||[]).forEach(function(l){
+      (l.lectures||[]).forEach(function(c){
+        out.push({u:num(u.no), l:num(l.no), c:num(c.no), hours:num(c.hours)||2,
+          unitName:(u.name||'').trim()||('وحدة '+u.no),
+          lessonName:(l.name||'').trim()||('درس '+l.no)});
+      });
+    });
+  });
+  out.sort(function(a,b){ return (a.u-b.u)||(a.l-b.l)||(a.c-b.c) });
+  return out;
+}
+function teacherIndex(pos, t){
+  if(!t || !num(t.unit)) return pos.length-1;
+  var u=num(t.unit), l=num(t.lesson), c=num(t.lecture);
+  for(var i=0;i<pos.length;i++) if(pos[i].u===u && pos[i].l===l && pos[i].c===c) return i;
+  /* لو الموضع مش موجود، أقرب موضع قبله */
+  var best=-1;
+  for(var j=0;j<pos.length;j++){
+    var p=pos[j];
+    if(p.u<u || (p.u===u && (p.l<l || (p.l===l && p.c<=c)))) best=j;
+  }
+  return best;
+}
+function backlogOf(s){
+  var pos=positionsOf(s);
+  if(!pos.length) return [];
+  var upto=teacherIndex(pos, s.teacherAt);
+  if(upto<0) return [];
+  var watched={}; (s.watched||[]).forEach(function(k){ watched[k]=1 });
+  return pos.slice(0,upto+1).filter(function(p){ return !watched[p.u+'-'+p.l+'-'+p.c] });
+}
 function unitsOf(state){
   var subs=state.subs||{}, out=[];
   Object.keys(subs).forEach(function(name){
     var s=subs[name]; if(!s || s.on===false) return;
-    var owed=num(s.owed), dd=dropDaysOf(s);
+    var dd=dropDaysOf(s);
     if(!dd && s.centerDays && s.centerDays.length) dd=s.centerDays.slice();
-    for(var n=1;n<=owed;n++){
-      var h=num((s.lecHours||[])[n-1]) || num(s.hrs) || 2;
-      out.push({sub:name, lec:n, hours:h, kind:'backlog', order:n, parts:1, partHours:h, dropDays:dd});
-    }
+    backlogOf(s).forEach(function(p){
+      out.push({sub:name, lec:p.c, unit:p.u, lesson:p.l, unitName:p.unitName, lessonName:p.lessonName,
+        where:p.unitName+' · '+p.lessonName,
+        hours:p.hours, kind:'backlog', order:p.u*10000+p.l*100+p.c,
+        parts:1, partHours:p.hours, dropDays:dd});
+    });
   });
-  /* المراجعات بنود حقيقية: كل واحدة بساعاتها وغطاها ونوعها */
   (state.reviews||[]).forEach(function(r,ri){
     if(!r) return;
     var sb=subs[r.sub];
     if(!sb || sb.on===false) return;
     var h=num(r.hours); if(h<=0) return;
     var label=(r.name||'').trim() || ((r.kind==='chapter')?'مراجعة على فصل':(r.kind==='unit')?'مراجعة على وحدة':'مراجعة شهرية');
-    out.push({sub:r.sub, lec:null, name:label, covers:r.covers||'', kind:'review',
-      order:99+ri, hours:h, parts:1, partHours:h, dropDays:null, reviewId:ri});
+    out.push({sub:r.sub, lec:null, name:label, covers:r.covers||'', coversUnits:r.coversUnits||[],
+      kind:'review', order:9e6+ri, hours:h, parts:1, partHours:h, dropDays:null, reviewId:ri});
   });
   return out;
 }
@@ -317,6 +353,7 @@ function weekPlan(state, units, opts){
     var st=takeSlot(di,u.hours);
     if(st===null) return false;
     days[di].tasks.push({uid:u.idx, sub:u.sub, lec:u.lec, name:u.name||'', hours:u.hours,
+      where:u.where||'', unit:u.unit, lesson:u.lesson,
       part:u.part||1, parts:u.parts||1, done:false, kind:u.kind||'backlog',
       at:hm(st), why:whyFor(state,u,pri,null,u.part||1)});
     u.rem=r2(u.rem-u.hours); u.placed=(u.placed||0)+1;
@@ -428,6 +465,7 @@ function weekPlan(state, units, opts){
       var st=takeSlot(d3,perPart);
       if(st===null) continue;
       days[d3].tasks.push({uid:u.idx, sub:u.sub, lec:u.lec, name:u.name||'', hours:perPart,
+        where:u.where||'', unit:u.unit, lesson:u.lesson,
         part:part, parts:nParts, done:false, kind:u.kind||'backlog', at:hm(st),
         why:whyFor(state,u,pri,null,part)});
       room[d3]=r2(room[d3]-perPart);
@@ -479,6 +517,7 @@ function nextTask(plan){
   return null;
 }
 root.NZEngine={build:build, replan:replan, nextTask:nextTask, unitsOf:unitsOf,
+  positionsOf:positionsOf, backlogOf:backlogOf,
   blocksOf:blocksOf, dayBlocks:dayBlocks, priority:priority, splitUnit:splitUnit, pad:pad, dk:dk, DAYS:DAYS,
   raiseFor:raiseFor, reviewsOf:reviewsOf, dropDaysOf:dropDaysOf};
 })(window);

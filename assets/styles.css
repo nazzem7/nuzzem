@@ -341,3 +341,21 @@ textarea.in{min-height:64px;resize:vertical}
 .lecrow .lname{font-size:13px;font-weight:800;color:var(--ink2)}
 .lecrow .lhrs{padding:9px 10px;text-align:center;font-weight:800}
 .lecrow .lunit{font-size:12px;font-weight:700;color:var(--muted)}
+
+/* شجرة الوحدات والدروس */
+.posrow{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;margin:10px 0 4px}
+.posrow .plabel{font-size:12px;font-weight:800;color:var(--ink2)}
+.posrow .ps{padding:8px 6px;font-size:12px;font-weight:800}
+.unitbox{border:1px solid var(--line2);border-radius:16px;padding:10px;margin-top:10px;background:#fff}
+.uhead{display:grid;grid-template-columns:auto 1fr 26px;gap:8px;align-items:center}
+.uno{font-size:12px;font-weight:900;color:var(--pine);background:var(--mint);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.uname{padding:8px 10px;font-size:12.5px}
+.lessonbox{margin:8px 0 0 10px;padding:8px 0 0 8px;border-inline-start:2px solid var(--line2)}
+.lhead{display:grid;grid-template-columns:auto 1fr 26px;gap:8px;align-items:center}
+.lno{font-size:11.5px;font-weight:900;color:var(--muted);white-space:nowrap}
+.lname2{padding:7px 9px;font-size:12.5px}
+.lecrow{grid-template-columns:1fr 66px 30px 24px}
+.mini.add{margin-top:6px;font-size:11.5px;font-weight:900;color:var(--pine);background:var(--mint);border:0;border-radius:999px;padding:6px 11px}
+.mini.del{width:24px;height:24px;line-height:1;padding:0;border-radius:50%;background:#F6E7E7;color:#A33A3A;border:0;font-weight:900}
+
+.where{font-size:11.5px;font-weight:700;color:#7C8F87;margin-top:3px}
