@@ -47,7 +47,7 @@ var TOTAL=6;
 var REV=[{k:'monthly',t:'شهري'},{k:'chapter',t:'على فصل'},{k:'unit',t:'على وحدة'}];
 var STUDY=[{k:'online',t:'أونلاين'},{k:'center',t:'سنتر'},{k:'both',t:'الاتنين'}];
 var DROPS=[{k:'days',t:'أيام محددة'},{k:'unknown',t:'مش عارف'}];
-function subInit(){ return {on:true,units:[],teacherAt:null,watched:[],center:false,centerDays:[],drop:{mode:'unknown',days:[]}} }
+function subInit(){ return {on:true,units:[],teacherAt:null,watched:[],center:null,centerDays:[],drop:{mode:'none',days:[]}} }
 function subUnits(k){
   var s=state.subs[k]||subInit();
   if(!s.units) s.units=[];
@@ -81,12 +81,12 @@ function revKindLabel(k){ var r=REV.filter(function(x){return x.k===k})[0]; retu
 function revsOf(s){ if(!s) return []; if(s.reviews&&s.reviews.length) return s.reviews.slice(); if(s.review&&s.review!=='none') return [s.review]; return [] }
 function revLabel(k){ var r=REV.filter(function(x){return x.k===k})[0]; return r?r.t:'' }
 function fresh(){
-  return {v:4,profile:{name:'',year:'b1',track:'b1',spec:'',hoursPerDay:null},subs:{},reviews:[],problems:[],note:'',exam:'',
+  return {v:4,profile:{name:'',year:'',track:'',spec:'',hoursPerDay:null},subs:{},reviews:[],problems:[],note:'',exam:'',
     plan:null,log:{},edit:false,started:Date.now(),
-    sched:{sleep:'01:00',wake:'08:00',prefs:['evening'],items:[],
+    sched:{sleep:'',wake:'',prefs:[],items:[],
       study:'',
-      center:{days:[],time:'17:00'},
-      school:{on:true,days:[0,1,2,3,4],from:'07:30',to:'14:00'}}};
+      center:{days:[]},
+      school:{on:null,days:[],from:'',to:''}}};
 }
 function dots(n){ var d=$('#dots'); if(!d) return; var h=''; for(var i=0;i<TOTAL;i++) h+='<i class="'+(i<=n?'on':'')+'"></i>'; d.innerHTML=h }
 function owedLabel(n){
@@ -154,6 +154,29 @@ function hpdHint(v){
     ? 'هنبدأ بالساعات دي. وكل ما تخلص مهامك في الأسبوع، هنزوّدها شوية صغيرة لوحدنا — من غير ما اليوم يبقى مش ممكن تخلصه.'
     : 'حط رقم واقعي — الخطة مش هتحطلك أكتر منه في اليوم.';
 }
+function reviewsBlock(k){
+  var all=revsAll(), mine=[];
+  all.forEach(function(r,i){ if(r.sub===k) mine.push({r:r,i:i}) });
+  var us=subUnits(k);
+  var h='<div class="revbox"><div class="revhead">مراجعات '+esc(k)+'</div>';
+
+  mine.forEach(function(m){
+    var r=m.r, i=m.i;
+    h+='<div class="revitem">'+
+      '<input class="in" data-rname="'+i+'" placeholder="اسمها إيه؟ مثال: مراجعة شهر نوفمبر" value="'+esc(r.name||'')+'">'+
+      '<div class="row2" style="margin-top:8px">'+
+        '<div><label class="lbl-sm">كام ساعة</label><input class="in" type="number" min="0.5" max="20" step="0.5" data-rhrs="'+i+'" value="'+(num(r.hours)?esc(r.hours):'')+'" placeholder="4"></div>'+
+        '<div><label class="lbl-sm">النوع</label><div class="chips">'+REV.map(function(x){ return '<button class="chip" type="button" data-rkind="'+i+'" data-v="'+x.k+'" aria-pressed="'+((r.kind||'')===x.k?'true':'false')+'">'+x.t+'</button>' }).join('')+'</div></div>'+
+      '</div>'+
+      (us.length?'<div style="margin-top:8px"><label class="lbl-sm">بتغطي أنهي وحدات؟</label><div class="chips">'+us.map(function(u){
+        var on=(r.coversUnits||[]).indexOf(u.no)>-1;
+        return '<button class="chip" type="button" data-rcov="'+i+'" data-u="'+u.no+'" aria-pressed="'+(on?'true':'false')+'">وحدة '+u.no+'</button>';
+      }).join('')+'</div></div>':'')+
+      '<button class="btn ghost sm" type="button" data-rdel="'+i+'" style="margin-top:8px">امسح المراجعة</button></div>';
+  });
+  h+='<button class="btn ghost sm" type="button" data-addrev="'+esc(k)+'" style="margin-top:8px">+ ضيف مراجعة</button></div>';
+  return h;
+}
 function renderStep(){
   buildPalette();
   dots(step);
@@ -165,12 +188,14 @@ function renderStep(){
     h+='<div class="ob-head"><h1>أهلاً بيك</h1><p>خطوات صغيرة، وبعدها يبقى عندك خطة أسبوع على مقاسك.</p></div>';
     h+='<div class="card pad">';
     h+='<div class="field"><label for="oName">اسمك</label><input class="in" id="oName" placeholder="اكتب اسمك" value="'+esc(state.profile.name)+'"></div>';
-    h+='<div class="field"><label for="oYear">السنة الدراسية</label><select class="in" id="oYear">'+GORDER.map(function(k){
-        return '<option value="'+k+'"'+(state.profile.year===k?' selected':'')+'>'+esc(G[k].name)+'</option>'}).join('')+'</select>';
+    h+='<div class="field"><label for="oYear">السنة الدراسية</label><select class="in" id="oYear">'+
+        '<option value=""'+(!state.profile.year?' selected':'')+'>اختار سنتك</option>'+
+        GORDER.map(function(k){ return '<option value="'+k+'"'+(state.profile.year===k?' selected':'')+'>'+esc(G[k].name)+'</option>'}).join('')+'</select>';
     if(gr&&gr.ui_note) h+='<div class="hint" style="margin-top:6px">'+esc(gr.ui_note)+'</div>';
     h+='</div>';
     if(gr&&gr.tracks.length>1){
       h+='<div class="field"><label for="oTrack">'+(gr.system==='bac'?'المسار':'الشعبة')+'</label><select class="in" id="oTrack">'+
+          '<option value=""'+(!state.profile.track?' selected':'')+'>اختار '+(gr.system==='bac'?'المسار':'الشعبة')+'</option>'+
           gr.tracks.map(function(t){return '<option value="'+t.id+'"'+(state.profile.track===t.id?' selected':'')+'>'+esc(t.name)+'</option>'}).join('')+'</select></div>';
     }
     h+='</div>';
@@ -188,7 +213,7 @@ function renderStep(){
     if(t&&t.choose_one){
       h+='<div class="grp"><div class="lbl">'+esc(t.choose_one.label||'مادة التخصص')+'</div><div class="chips">';
       t.choose_one.options.forEach(function(o){
-        var on = state.profile.spec===o.name || (state.subs[o.name] && state.subs[o.name].on!==false);
+        var on = state.profile.spec===o.name;
         h+='<button class="chip" type="button" data-spec="'+esc(o.name)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(o.name)+'</button>';
       });
       h+='</div><div class="hint" style="margin-top:7px">مادة التخصص بتتضاف للمجموع، وهي أهم مادة في مسارك.</div></div>';
@@ -233,11 +258,11 @@ function renderStep(){
       /* شجرة الوحدات */
       subUnits(k).forEach(function(u){
         h+='<div class="unitbox"><div class="uhead"><span class="uno">وحدة '+u.no+'</span>'+
-           '<input class="in uname" data-uname="'+esc(k)+'" data-u="'+u.no+'" placeholder="اسم الوحدة (اختياري)" value="'+esc(u.name||'')+'">'+
+           '<input class="in uname" data-uname="'+esc(k)+'" data-u="'+u.no+'" placeholder="اسم الوحدة — مثال: الوحدة الرابعة" value="'+esc(u.name||'')+'">'+
            '<button class="mini del" type="button" data-udel="'+esc(k)+'" data-u="'+u.no+'">×</button></div>';
         (u.lessons||[]).forEach(function(l){
           h+='<div class="lessonbox"><div class="lhead"><span class="lno">درس '+l.no+'</span>'+
-             '<input class="in lname2" data-lname="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'" placeholder="اسم الدرس" value="'+esc(l.name||'')+'">'+
+             '<input class="in lname2" data-lname="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'" placeholder="اسم الدرس — مثال: الدرس الأول" value="'+esc(l.name||'')+'">'+
              '<button class="mini del" type="button" data-ldel="'+esc(k)+'" data-u="'+u.no+'" data-l="'+l.no+'">×</button></div>';
           if((l.lectures||[]).length){
             h+='<div class="leclist">';
@@ -257,29 +282,11 @@ function renderStep(){
          '<button class="btn ghost sm" type="button" data-uadd="'+esc(k)+'">+ وحدة</button>'+
          '<button class="btn ghost sm" type="button" data-pdf="'+esc(k)+'">استورد فهرس PDF</button></div>'+
          (pos.length?'<button class="btn ghost sm" type="button" data-same="'+esc(k)+'" style="margin-top:8px">كل المحاضرات نفس المدة</button>':'')+
-         '<div class="sum" id="sum-'+esc(k)+'">'+sumText(k)+'</div></div>';
+         (pos.length?'<p class="hint" style="margin-top:8px">اسم المحاضرة على المنصة بيبقى زي: محاضرة 1 — الدرس الأول — الوحدة الرابعة. اكتب اسم الدرس والوحدة عشان تلاقيها بعدين.</p>':'')+
+         '<div class="sum" id="sum-'+esc(k)+'">'+sumText(k)+'</div>'+
+         reviewsBlock(k)+'</div>';
     });
 
-    /* المراجعات */
-    var revs=revsAll();
-    h+='<div class="sec"><h2>عندك مراجعات؟</h2></div>';
-    if(!revs.length){ h+='<div class="card pad" style="margin-bottom:10px"><p class="hint">مفيش مراجعات لسه. ضيف اللي عندك — ممكن تضيف أكتر من واحدة لنفس المادة.</p></div>'; }
-    revs.forEach(function(r,i){
-      var us=subUnits(r.sub||'');
-      h+='<div class="card pad" style="margin-bottom:10px">'+
-        '<input class="in" data-rname="'+i+'" placeholder="اسمها إيه؟ مثال: مراجعة شهر نوفمبر" value="'+esc(r.name||'')+'">'+
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px">'+
-          '<div><label class="lbl-sm">المادة</label><select class="in" data-rsub="'+i+'">'+list.map(function(k){ return '<option'+(r.sub===k?' selected':'')+'>'+esc(k)+'</option>' }).join('')+'</select></div>'+
-          '<div><label class="lbl-sm">كام ساعة</label><input class="in" type="number" min="0.5" max="20" step="0.5" data-rhrs="'+i+'" value="'+(num(r.hours)?esc(r.hours):'')+'" placeholder="4"></div>'+
-        '</div>'+
-        (us.length?'<div style="margin-top:9px"><label class="lbl-sm">بتغطي أنهي وحدات؟</label><div class="chips">'+us.map(function(u){
-          var on=(r.coversUnits||[]).indexOf(u.no)>-1;
-          return '<button class="chip" type="button" data-rcov="'+i+'" data-u="'+u.no+'" aria-pressed="'+(on?'true':'false')+'">وحدة '+u.no+'</button>';
-        }).join('')+'</div></div>':'')+
-        '<div class="chips" style="margin-top:9px">'+REV.map(function(x){ return '<button class="chip" type="button" data-rkind="'+i+'" data-v="'+x.k+'" aria-pressed="'+((r.kind||'monthly')===x.k?'true':'false')+'">'+x.t+'</button>' }).join('')+'</div>'+
-        '<button class="btn ghost sm" type="button" data-rdel="'+i+'" style="margin-top:9px">امسح المراجعة</button></div>';
-    });
-    h+='<button class="btn ghost block sm" type="button" id="oAddRev">+ ضيف مراجعة</button>';
     h+='<input type="file" id="oPdf" accept="application/pdf,text/plain" class="hidden">';
   }
   if(step===3){
@@ -304,13 +311,13 @@ function renderStep(){
       h+='<div class="sec"><h2>السنتر</h2></div>';
       dlist.forEach(function(k){
         var s2=state.subs[k]||subInit();
-        var atCenter=(sc2.study==='center') || !!s2.center;
+        var atCenter=(sc2.study==='center') || s2.center===true;
         if(!s2.centerDays) s2.centerDays=[];
         h+='<div class="card pad" style="margin-bottom:10px"><div class="subhead"><b>'+esc(k)+'</b>'+(atCenter&&s2.centerDays.length?'<span class="pillz">سنتر</span>':'')+'</div>';
         if(sc2.study==='both'){
           h+='<div class="chips">'+
-             '<button class="chip" type="button" data-cat="'+esc(k)+'" data-v="1" aria-pressed="'+(s2.center?'true':'false')+'">المادة دي في السنتر</button>'+
-             '<button class="chip" type="button" data-cat="'+esc(k)+'" data-v="0" aria-pressed="'+(s2.center?'false':'true')+'">أونلاين بس</button></div>';
+             '<button class="chip" type="button" data-cat="'+esc(k)+'" data-v="1" aria-pressed="'+(s2.center===true?'true':'false')+'">المادة دي في السنتر</button>'+
+             '<button class="chip" type="button" data-cat="'+esc(k)+'" data-v="0" aria-pressed="'+(s2.center===false?'true':'false')+'">أونلاين بس</button></div>';
         }
         if(atCenter){
           h+='<div class="chips" style="margin-top:10px">'+dayChipsK(s2.centerDays,'cday2',k)+'</div>';
@@ -318,10 +325,10 @@ function renderStep(){
         h+='</div>';
       });
     }
-    if(dlist.length){
+    if(dlist.length && sc2.study!=='center'){
       h+='<div class="sec"><h2>دروس كل مادة بتتنزل إمتى؟</h2></div>';
       dlist.forEach(function(k){
-        var s2=state.subs[k]||subInit(); if(!s2.drop) s2.drop={mode:'unknown',days:[]};
+        var s2=state.subs[k]||subInit(); if(!s2.drop) s2.drop={mode:'none',days:[]};
         h+='<div class="card pad" style="margin-bottom:10px"><div class="subhead"><b>'+esc(k)+'</b></div>'+
            '<div class="chips">'+DROPS.map(function(o){ return '<button class="chip" type="button" data-drop="'+o.k+'" data-k="'+esc(k)+'" aria-pressed="'+(s2.drop.mode===o.k?'true':'false')+'">'+o.t+'</button>' }).join('')+'</div>';
         if(s2.drop.mode==='days'){
@@ -358,8 +365,8 @@ function renderLast(){
   if(sq){
     h+='<div class="sec"><h2>بتروح المدرسة الأسبوع ده؟</h2></div>';
     h+='<div class="card pad"><div class="chips">'+
-       '<button class="chip" type="button" data-school="1" aria-pressed="'+(s.school.on?'true':'false')+'">بروح</button>'+
-       '<button class="chip" type="button" data-school="0" aria-pressed="'+(s.school.on?'false':'true')+'">مش بروح</button></div>';
+       '<button class="chip" type="button" data-school="1" aria-pressed="'+(s.school.on===true?'true':'false')+'">بروح</button>'+
+       '<button class="chip" type="button" data-school="0" aria-pressed="'+(s.school.on===false?'true':'false')+'">مش بروح</button></div>';
     if(s.school.on){
       h+='<div class="chips" style="margin-top:12px">'+dayChips(s.school.days,'sday')+'</div>';
       h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">'+
@@ -400,271 +407,7 @@ function bindStep(){
     $('#oName').oninput=function(){state.profile.name=this.value.trim(); save()};
     $('#oYear').onchange=function(){
       var y=this.value, gr=G[y];
-      state.profile.year=y; state.profile.track=gr.tracks[0].id; state.profile.spec='';
-      state.subs={}; syncSchool(); save(); renderStep();
-    };
-    var tr=$('#oTrack'); if(tr) tr.onchange=function(){state.profile.track=this.value; state.profile.spec=''; state.subs={}; save(); renderStep()};
-  }
-  if(step===1){
-    $$('#obBody [data-sub]').forEach(function(b){b.onclick=function(){
-      var nm=b.dataset.sub, s2=state.subs[nm]||subInit();
-      s2.on = !(s2.on!==false);
-      state.subs[nm]=s2; save(); renderStep();
-    }});
-    $$('#obBody [data-spec]').forEach(function(b){b.onclick=function(){
-      var nm=b.dataset.spec;
-      if(state.profile.spec===nm){ state.profile.spec=''; var o=subInit(); o.on=false; state.subs[nm]=o; }
-      else {
-        if(state.profile.spec && state.subs[state.profile.spec]) state.subs[state.profile.spec].on=false;
-        state.profile.spec=nm; state.subs[nm]=subInit();
-      }
-      save(); renderStep();
-    }});
-    var add=$('#oAddSub'); if(add) add.onclick=function(){
-      var nm=prompt('اسم المادة؟'); if(!nm) return; nm=nm.trim(); if(!nm) return;
-      var o=subInit(); o.custom=true; state.subs[nm]=o; save(); renderStep();
-    };
-  }
-  if(step===2){
-    var hp=$('#oHPD'); if(hp) hp.oninput=function(){
-      state.profile.hoursPerDay=(this.value==='')?null:Math.max(0,num(this.value));
-      save();
-      var hint=$('#hpdHint'); if(hint) hint.textContent=hpdHint(state.profile.hoursPerDay);
-    };
-    var K=function(el){ return el.dataset.k || el.dataset.u || '' };
-    /* الوحدات */
-    $$('#obBody [data-uadd]').forEach(function(b){b.onclick=function(){
-      var k=b.dataset.uadd, us=subUnits(k);
-      us.push({no:nextNo(us), name:'', lessons:[]});
-      save(); renderStep();
-    }});
-    $$('#obBody [data-uname]').forEach(function(inp){inp.oninput=function(){
-      var u=unitByNo(inp.dataset.uname, inp.dataset.u); if(u){ u.name=inp.value; save() }
-    }});
-    $$('#obBody [data-udel]').forEach(function(b){b.onclick=function(){
-      var k=b.dataset.udel, s2=state.subs[k]||subInit();
-      s2.units=(s2.units||[]).filter(function(u){ return +u.no!==+b.dataset.u });
-      state.subs[k]=s2; save(); renderStep();
-    }});
-    $$('#obBody [data-ladd]').forEach(function(b){b.onclick=function(){
-      var u=unitByNo(b.dataset.ladd, b.dataset.u); if(!u) return;
-      u.lessons=u.lessons||[]; u.lessons.push({no:nextNo(u.lessons), name:'', lectures:[]});
-      save(); renderStep();
-    }});
-    $$('#obBody [data-lname]').forEach(function(inp){inp.oninput=function(){
-      var l=lessonByNo(unitByNo(inp.dataset.lname, inp.dataset.u), inp.dataset.l); if(l){ l.name=inp.value; save() }
-    }});
-    $$('#obBody [data-ldel]').forEach(function(b){b.onclick=function(){
-      var u=unitByNo(b.dataset.ldel, b.dataset.u); if(!u) return;
-      u.lessons=(u.lessons||[]).filter(function(l){ return +l.no!==+b.dataset.l });
-      save(); renderStep();
-    }});
-    $$('#obBody [data-cadd]').forEach(function(b){b.onclick=function(){
-      var l=lessonByNo(unitByNo(b.dataset.cadd, b.dataset.u), b.dataset.l); if(!l) return;
-      l.lectures=l.lectures||[];
-      var last=l.lectures[l.lectures.length-1];
-      l.lectures.push({no:nextNo(l.lectures), hours:last?num(last.hours)||2:2});
-      save(); renderStep();
-    }});
-    $$('#obBody [data-cdel]').forEach(function(b){b.onclick=function(){
-      var l=lessonByNo(unitByNo(b.dataset.cdel, b.dataset.u), b.dataset.l); if(!l) return;
-      l.lectures=(l.lectures||[]).filter(function(c){ return +c.no!==+b.dataset.c });
-      save(); renderStep();
-    }});
-    $$('#obBody [data-lhrs]').forEach(function(inp){inp.onchange=function(){
-      var l=lessonByNo(unitByNo(inp.dataset.lhrs, inp.dataset.u), inp.dataset.l); if(!l) return;
-      (l.lectures||[]).forEach(function(c){ if(+c.no===+inp.dataset.c) c.hours=Math.max(0.5,num(inp.value)) });
-      save(); var box=document.getElementById('sum-'+inp.dataset.lhrs); if(box) box.innerHTML=sumText(inp.dataset.lhrs);
-    }});
-    $$('#obBody [data-same]').forEach(function(b){b.onclick=function(){
-      var k=b.dataset.same, first=null;
-      subUnits(k).forEach(function(u){ (u.lessons||[]).forEach(function(l){ (l.lectures||[]).forEach(function(c){ if(first===null) first=num(c.hours)||2 }) }) });
-      if(first===null) return;
-      subUnits(k).forEach(function(u){ (u.lessons||[]).forEach(function(l){ (l.lectures||[]).forEach(function(c){ c.hours=first }) }) });
-      save(); renderStep(); toast('كل المحاضرات بقت '+fmt(first)+' ساعة');
-    }});
-    /* موضع المدرس */
-    $$('#obBody [data-tu]').forEach(function(sel){sel.onchange=function(){
-      var k=sel.dataset.tu, s2=state.subs[k]||subInit();
-      var u=unitByNo(k, sel.value), l=(u&&u.lessons&&u.lessons[0])||null, c=(l&&l.lectures&&l.lectures[0])||null;
-      s2.teacherAt={unit:+sel.value, lesson:l?+l.no:1, lecture:c?+c.no:1};
-      state.subs[k]=s2; save(); renderStep();
-    }});
-    $$('#obBody [data-tl]').forEach(function(sel){sel.onchange=function(){
-      var k=sel.dataset.tl, s2=state.subs[k]||subInit();
-      var l=lessonByNo(unitByNo(k, s2.teacherAt&&s2.teacherAt.unit), sel.value), c=(l&&l.lectures&&l.lectures[0])||null;
-      s2.teacherAt={unit:+(s2.teacherAt?s2.teacherAt.unit:1), lesson:+sel.value, lecture:c?+c.no:1};
-      state.subs[k]=s2; save(); renderStep();
-    }});
-    $$('#obBody [data-tc]').forEach(function(sel){sel.onchange=function(){
-      var k=sel.dataset.tc, s2=state.subs[k]||subInit();
-      var t=s2.teacherAt||{unit:1,lesson:1};
-      s2.teacherAt={unit:+t.unit, lesson:+t.lesson, lecture:+sel.value};
-      state.subs[k]=s2; save(); renderStep();
-    }});
-    /* استيراد PDF */
-    var pin=$('#oPdf');
-    $$('#obBody [data-pdf]').forEach(function(b){b.onclick=function(){
-      state._pdfTarget=b.dataset.pdf;
-      if(pin) pin.click();
-    }});
-    if(pin) pin.onchange=function(){
-      var f=pin.files&&pin.files[0]; if(!f) return;
-      var k=state._pdfTarget||selSubjects()[0];
-      toast('بنقرا الملف…');
-      PDFText.extract(f).then(function(txt){
-        var parsed=PDFText.parseIndex(txt);
-        if(!parsed.units.length){ toast('الملف ده مش نص مفهوم — ارفع صورة واقراها وانت بتكتب'); return }
-        var nL=0,nC=0;
-        parsed.units.forEach(function(u){ (u.lessons||[]).forEach(function(l){ nL++; nC+=(l.lectures||[]).length }) });
-        if(!confirm('لقينا '+parsed.units.length+' وحدة و '+nL+' درس و '+nC+' محاضرة. نستوردهم لمادة '+k+'؟')) return;
-        var s2=state.subs[k]||subInit();
-        s2.units=parsed.units; s2.watched=[]; s2.teacherAt=null;
-        state.subs[k]=s2; save(); renderStep();
-        toast('اتستورد — راجع الأسماء وحدد المدرس وصل فين');
-      }).catch(function(){ toast('مقدرناش نقرا الملف') });
-    };
-    /* المراجعات */
-    var revs=revsAll();
-    h+='<div class="sec"><h2>عندك مراجعات؟</h2></div>';
-    if(!revs.length){ h+='<div class="card pad" style="margin-bottom:10px"><p class="hint">مفيش مراجعات لسه. ضيف اللي عندك — ممكن تضيف أكتر من واحدة لنفس المادة.</p></div>'; }
-    revs.forEach(function(r,i){
-      var us=subUnits(r.sub||'');
-      h+='<div class="card pad" style="margin-bottom:10px">'+
-        '<input class="in" data-rname="'+i+'" placeholder="اسمها إيه؟ مثال: مراجعة شهر نوفمبر" value="'+esc(r.name||'')+'">'+
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px">'+
-          '<div><label class="lbl-sm">المادة</label><select class="in" data-rsub="'+i+'">'+list.map(function(k){ return '<option'+(r.sub===k?' selected':'')+'>'+esc(k)+'</option>' }).join('')+'</select></div>'+
-          '<div><label class="lbl-sm">كام ساعة</label><input class="in" type="number" min="0.5" max="20" step="0.5" data-rhrs="'+i+'" value="'+(num(r.hours)?esc(r.hours):'')+'" placeholder="4"></div>'+
-        '</div>'+
-        (us.length?'<div style="margin-top:9px"><label class="lbl-sm">بتغطي أنهي وحدات؟</label><div class="chips">'+us.map(function(u){
-          var on=(r.coversUnits||[]).indexOf(u.no)>-1;
-          return '<button class="chip" type="button" data-rcov="'+i+'" data-u="'+u.no+'" aria-pressed="'+(on?'true':'false')+'">وحدة '+u.no+'</button>';
-        }).join('')+'</div></div>':'')+
-        '<div class="chips" style="margin-top:9px">'+REV.map(function(x){ return '<button class="chip" type="button" data-rkind="'+i+'" data-v="'+x.k+'" aria-pressed="'+((r.kind||'monthly')===x.k?'true':'false')+'">'+x.t+'</button>' }).join('')+'</div>'+
-        '<button class="btn ghost sm" type="button" data-rdel="'+i+'" style="margin-top:9px">امسح المراجعة</button></div>';
-    });
-    h+='<button class="btn ghost block sm" type="button" id="oAddRev">+ ضيف مراجعة</button>';
-    h+='<input type="file" id="oPdf" accept="application/pdf,text/plain" class="hidden">';
-  }
-  if(step===3){
-    var sc=state.sched;
-    h+='<div class="ob-head"><h1>يومك بيبدأ إمتى؟</h1><p>عشان الخطة تتحط في الوقت اللي انت فعلاً صاحي فيه، مش في وقت خيالي.</p></div>';
-    h+='<div class="card pad"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
-       timeField('oSleep','بتنام',sc.sleep)+timeField('oWake','بتصحى',sc.wake)+'</div>'+
-       '<p class="hint" style="margin-top:10px">ساعات النوم مش هتتحسب. هنحسب اللي انت صاحي فيه بس.</p></div>';
-    h+='<div class="sec"><h2>بتحب تذاكر إمتى؟</h2></div>';
-    h+='<div class="card pad"><div class="chips" id="prefChips">'+
-       PREFS.map(function(p){ return '<button class="chip" type="button" data-pref="'+p.k+'" aria-pressed="'+(sc.prefs.indexOf(p.k)>-1?'true':'false')+'">'+p.t+'</button>' }).join('')+
-       '</div><p class="hint" style="margin-top:10px">اختار واحد أو أكتر. الخطة هتحط المهام الثقيلة في الوقت اللي بتحبه.</p></div>';
-  }
-  if(step===4){
-    var sc2=state.sched;
-    h+='<div class="ob-head"><h1>دروسك إيه؟</h1></div>';
-    h+='<div class="card pad"><div class="chips" id="studyChips">'+
-       STUDY.map(function(o){ return '<button class="chip" type="button" data-study="'+o.k+'" aria-pressed="'+(sc2.study===o.k?'true':'false')+'">'+o.t+'</button>' }).join('')+
-       '</div></div>';
-    var dlist=selSubjects();
-    if(dlist.length && (sc2.study==='center'||sc2.study==='both')){
-      h+='<div class="sec"><h2>السنتر</h2></div>';
-      dlist.forEach(function(k){
-        var s2=state.subs[k]||subInit();
-        var atCenter=(sc2.study==='center') || !!s2.center;
-        if(!s2.centerDays) s2.centerDays=[];
-        h+='<div class="card pad" style="margin-bottom:10px"><div class="subhead"><b>'+esc(k)+'</b>'+(atCenter&&s2.centerDays.length?'<span class="pillz">سنتر</span>':'')+'</div>';
-        if(sc2.study==='both'){
-          h+='<div class="chips">'+
-             '<button class="chip" type="button" data-cat="'+esc(k)+'" data-v="1" aria-pressed="'+(s2.center?'true':'false')+'">المادة دي في السنتر</button>'+
-             '<button class="chip" type="button" data-cat="'+esc(k)+'" data-v="0" aria-pressed="'+(s2.center?'false':'true')+'">أونلاين بس</button></div>';
-        }
-        if(atCenter){
-          h+='<div class="chips" style="margin-top:10px">'+dayChipsK(s2.centerDays,'cday2',k)+'</div>';
-        }
-        h+='</div>';
-      });
-    }
-    if(dlist.length){
-      h+='<div class="sec"><h2>دروس كل مادة بتتنزل إمتى؟</h2></div>';
-      dlist.forEach(function(k){
-        var s2=state.subs[k]||subInit(); if(!s2.drop) s2.drop={mode:'unknown',days:[]};
-        h+='<div class="card pad" style="margin-bottom:10px"><div class="subhead"><b>'+esc(k)+'</b></div>'+
-           '<div class="chips">'+DROPS.map(function(o){ return '<button class="chip" type="button" data-drop="'+o.k+'" data-k="'+esc(k)+'" aria-pressed="'+(s2.drop.mode===o.k?'true':'false')+'">'+o.t+'</button>' }).join('')+'</div>';
-        if(s2.drop.mode==='days'){
-          h+='<div class="chips" style="margin-top:10px">'+dayChipsK(s2.drop.days,'dday',k)+'</div>';
-        }
-        h+='</div>';
-      });
-    }
-  }
-  $('#obBody').innerHTML=h;
-  if(step===5) renderLast();
-  bindStep();
-}
-function subOpt(nm,tag,defOn){
-  var s=state.subs[nm]||{on:defOn};
-  var on=s.on!==false;
-  return '<button class="subopt" type="button" data-sub="'+esc(nm)+'" aria-pressed="'+(on?'true':'false')+'">'+
-    '<span class="box">'+(on?'✓':'')+'</span><span class="nm">'+esc(nm)+(tag?'<span class="meta">'+esc(tag)+'</span>':'')+'</span></button>';
-}
-function apptsHTML(){
-  var s=state.sched, h='';
-  if(!s.items.length){
-    h+='<div class="card pad" style="text-align:center"><p class="hint">لسه مفيش مواعيد. ضيف اللي عندك، أو كمّل عادي.</p></div>';
-  } else {
-    s.items.forEach(function(it,i){ h+=itemCard(it,i) });
-  }
-  h+='<button class="btn ghost block sm" type="button" id="oAddItem">+ ضيف موعد</button>';
-  return h;
-}
-function renderLast(){
-  var s=state.sched, sq=hasSchoolQ(), h='';
-  h+='<div class="ob-head"><h1>عندك مواعيد مهمة الأسبوع ده؟</h1><p>مش مذاكرة — الحاجات اللي بتاخد وقت طويل بس: تمرين، موعد، تجمع عائلي، حاجة بتحجز منك نص يوم. اكتب اسمها، اختار اليوم، واكتب كام ساعة.</p></div>';
-  h+=apptsHTML();
-  if(sq){
-    h+='<div class="sec"><h2>بتروح المدرسة الأسبوع ده؟</h2></div>';
-    h+='<div class="card pad"><div class="chips">'+
-       '<button class="chip" type="button" data-school="1" aria-pressed="'+(s.school.on?'true':'false')+'">بروح</button>'+
-       '<button class="chip" type="button" data-school="0" aria-pressed="'+(s.school.on?'false':'true')+'">مش بروح</button></div>';
-    if(s.school.on){
-      h+='<div class="chips" style="margin-top:12px">'+dayChips(s.school.days,'sday')+'</div>';
-      h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">'+
-         timeField('oSchFrom','من',s.school.from)+timeField('oSchTo','لـ',s.school.to)+'</div>';
-    }
-    h+='</div>';
-  }
-  h+= sq ? '<div class="sec"><h2>إيه اللي بيوقفك؟</h2></div>' : '<div class="sec"><h2>إيه اللي بيوقفك؟</h2></div>';
-  h+='<div class="card pad"><div class="chips" id="probChips"></div>'+
-     '<div class="field" style="margin:14px 0 0"><label for="oExam">أقرب امتحان (اختياري)</label><input class="in" type="date" id="oExam" value="'+esc(state.exam)+'"></div>'+
-     '<div class="field" style="margin:12px 0 0"><label for="oNote">أي حاجة تانية (اختياري)</label><textarea class="in" id="oNote" rows="2" placeholder="مثال: بحب الإنجليزي وبذاكرها أسرع">'+esc(state.note)+'</textarea></div></div>';
-  h+='<div class="sec"><h2>وقتك في الأسبوع</h2></div>';
-  h+='<div class="card pad" id="freeBox">'+freeSummary()+'</div>';
-  $('#obBody').innerHTML=h;
-  renderProbs();
-}
-function freeSummary(){
-  var rows=DAYS.map(function(d,i){
-    var v=availHours(i);
-    return '<div class="subrow"><span class="x">'+d+'</span><span class="p">'+(v>0?fmt(v)+' ساعة':'مشغول')+'</span></div>';
-  }).join('');
-  var cap=0; for(var i=0;i<7;i++) cap+=planCap(i);
-  return rows+'<p class="hint" style="margin-top:10px">فاضي في الأسبوع: '+fmt(weekFree())+' ساعة. الخطة بتحطلك لحد '+fmt(cap)+' ساعة منهم، والباقي وقتك انت.</p>';
-}
-function renderProbs(){
-  var c=$('#probChips'); if(!c) return; c.innerHTML='';
-  PROBS.forEach(function(p){
-    var b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=p.t;
-    var on=state.problems.indexOf(p.k)>-1;
-    b.setAttribute('aria-pressed',on?'true':'false');
-    b.onclick=function(){var i=state.problems.indexOf(p.k); if(i>-1)state.problems.splice(i,1); else state.problems.push(p.k); b.setAttribute('aria-pressed',i>-1?'false':'true'); save()};
-    c.appendChild(b);
-  });
-}
-function bindStep(){
-  var s=state.sched;
-  if(step===0){
-    $('#oName').oninput=function(){state.profile.name=this.value.trim(); save()};
-    $('#oYear').onchange=function(){
-      var y=this.value, gr=G[y];
-      state.profile.year=y; state.profile.track=gr.tracks[0].id; state.profile.spec='';
+      state.profile.year=y; state.profile.track=(gr.tracks.length>1?'':gr.tracks[0].id); state.profile.spec='';
       state.subs={}; syncSchool(); save(); renderStep();
     };
     var tr=$('#oTrack'); if(tr) tr.onchange=function(){state.profile.track=this.value; state.profile.spec=''; state.subs={}; save(); renderStep()};
@@ -787,10 +530,10 @@ function bindStep(){
       inp.click();
     }});
     /* المراجعات */
-    var addR=$('#oAddRev'); if(addR) addR.onclick=function(){
-      revsAll().push({name:'',sub:(selSubjects()[0]||''),hours:4,coversUnits:[],kind:'monthly'});
+    $$('#obBody [data-addrev]').forEach(function(b){b.onclick=function(){
+      revsAll().push({name:'',sub:b.dataset.addrev,hours:4,coversUnits:[],kind:''});
       save(); renderStep();
-    };
+    }});
     $$('#obBody [data-rname]').forEach(function(inp){inp.oninput=function(){ revsAll()[+inp.dataset.rname].name=inp.value; save() }});
     $$('#obBody [data-rsub]').forEach(function(sel){sel.onchange=function(){ var r=revsAll()[+sel.dataset.rsub]; r.sub=sel.value; r.coversUnits=[]; save(); renderStep() }});
     $$('#obBody [data-rhrs]').forEach(function(inp){inp.onchange=function(){ revsAll()[+inp.dataset.rhrs].hours=Math.max(0.5,num(inp.value)); save() }});
@@ -804,8 +547,8 @@ function bindStep(){
     $$('#obBody [data-rdel]').forEach(function(b){b.onclick=function(){ revsAll().splice(+b.dataset.rdel,1); save(); renderStep() }});
   }
   if(step===3){
-    $('#oSleep').onchange=function(){ s.sleep=this.value||'01:00'; save() };
-    $('#oWake').onchange=function(){ s.wake=this.value||'08:00'; save() };
+    $('#oSleep').onchange=function(){ s.sleep=this.value; save() };
+    $('#oWake').onchange=function(){ s.wake=this.value; save() };
     $$('#obBody [data-pref]').forEach(function(b){b.onclick=function(){
       var k=b.dataset.pref, i=s.prefs.indexOf(k);
       if(i>-1) s.prefs.splice(i,1); else s.prefs.push(k);
@@ -818,7 +561,7 @@ function bindStep(){
     }});
     $$('#obBody [data-cat]').forEach(function(b){b.onclick=function(){
       var k=b.dataset.cat, s2=state.subs[k]||subInit();
-      s2.center=b.dataset.v==='1'; state.subs[k]=s2; save(); renderStep();
+      s2.center=(b.dataset.v==='1'); state.subs[k]=s2; save(); renderStep();
     }});
     $$('#obBody [data-cday2]').forEach(function(b){b.onclick=function(){
       var k=b.dataset.k, s2=state.subs[k]||subInit();
@@ -873,8 +616,18 @@ function bindAppts(){
   $$('#obBody [data-idel]').forEach(function(b){b.onclick=function(){ s.items.splice(+b.dataset.idel,1); refresh() }});
 }
 function validate(){
-  if(step===0){ if(!state.profile.name) return 'اكتب اسمك الأول.'; if(!gdef()) return 'اختار السنة الدراسية.'; return '' }
-  if(step===1){ if(!selSubjects().length) return 'اختار مادة واحدة على الأقل.'; return '' }
+  if(step===0){
+    if(!state.profile.name) return 'اكتب اسمك الأول.';
+    if(!gdef()) return 'اختار السنة الدراسية.';
+    var gr0=gdef(); if(gr0.tracks.length>1&&!state.profile.track) return 'اختار '+(gr0.system==='bac'?'المسار':'الشعبة')+'.';
+    return '';
+  }
+  if(step===1){
+    var tt=track();
+    if(tt&&tt.choose_one&&!state.profile.spec) return 'اختار '+(tt.choose_one.label||'مادة التخصص')+'.';
+    if(!selSubjects().length) return 'اختار مادة واحدة على الأقل.';
+    return '';
+  }
   if(step===2){
     var bad='';
     if(!num(state.profile.hoursPerDay)) bad='قول بتقدر تذاكر كام ساعة في اليوم.';
@@ -885,26 +638,49 @@ function validate(){
       if(noH) bad=bad||('فيه محاضرات من غير مدة في '+k+' — حط المتوسط.');
       if(!s.teacherAt) bad=bad||('قول المدرس وصل فين في '+k+'.');
     });
+    selSubjects().forEach(function(k){
+      var s2=state.subs[k]||{};
+      var pos=NZEngine.positionsOf(s2), unnamed=[];
+      (s2.units||[]).forEach(function(u){
+        (u.lessons||[]).forEach(function(l){
+          var hasName=((u.name||'').trim()||(l.name||'').trim());
+          (l.lectures||[]).forEach(function(c){ if(!hasName) unnamed.push(c.no) });
+        });
+      });
+      if(unnamed.length) bad=bad||('اكتب اسم الدرس أو الوحدة في '+k+' (زي: محاضرة '+unnamed[0]+' — الدرس الأول — الوحدة الرابعة)، أو اكتب «مش عارف».');
+    });
     revsAll().forEach(function(r,i){
       if(!(r.name||'').trim()) bad=bad||('اكتب اسم المراجعة رقم '+(i+1)+'.');
       else if(!r.sub) bad=bad||('اختار مادة المراجعة «'+(r.name||'')+'».');
       else if(!num(r.hours)) bad=bad||('اكتب المراجعة «'+(r.name||'')+'» بتاخد كام ساعة.');
+      else if(!r.kind) bad=bad||('اختار نوع المراجعة «'+(r.name||'')+'» (شهري / على فصل / على وحدة).');
     });
     return bad;
   }
   if(step===3){
     if(mins(state.sched.wake)===null||mins(state.sched.sleep)===null) return 'اكتب وقت النوم ووقت الصحوة.';
     if(dur(state.sched.wake,state.sched.sleep)<4) return 'الساعات دي مش واقعية. راجع وقت النوم والصحوة.';
+    if(!(state.sched.prefs||[]).length) return 'اختار بتحب تذاكر إمتى.';
     return '';
   }
   if(step===4){
     var e='', sc=state.sched;
     if(!sc.study) return 'قول دروسك إيه: أونلاين، سنتر، ولا الاتنين.';
+    if(sc.study!=='center'){
+      var noDrop='';
+      selSubjects().forEach(function(k){ var s3=state.subs[k]||{}; if(!s3.drop||!s3.drop.mode||s3.drop.mode==='none') noDrop=noDrop||('قول دروس '+k+' بتتنزل إمتى.') });
+      if(noDrop) return noDrop;
+    }
+    if(sc.study==='both'){
+      var noAns='';
+      selSubjects().forEach(function(k){ if((state.subs[k]||{}).center===null||(state.subs[k]||{}).center===undefined) noAns=noAns||('قول مادة '+k+' في السنتر ولا أونلاين.') });
+      if(noAns) return noAns;
+    }
     if(sc.study==='center'||sc.study==='both'){
       var miss='';
       selSubjects().forEach(function(k){
         var s2=state.subs[k]||{};
-        var at=(sc.study==='center')||!!s2.center;
+        var at=(sc.study==='center')||s2.center===true;
         if(at && !(s2.centerDays||[]).length) miss=miss||('اختار يوم السنتر لمادة '+k+'.');
       });
       if(miss) return miss;
@@ -919,7 +695,9 @@ function validate(){
     var e2='';
     state.sched.items.forEach(function(it){ if(num(it.hours)<=0 && (it.title||'').trim()) e2=e2||('اكتب الموعد ده بياخد كام ساعة.'); });
     if(e2) return e2;
+    if(hasSchoolQ()&&state.sched.school.on===null) return 'قول بتروح المدرسة الأسبوع ده ولا لأ.';
     if(hasSchoolQ()&&state.sched.school.on&&!state.sched.school.days.length) return 'اختار أيام المدرسة، أو قول إنك مش بتروح.';
+    if(hasSchoolQ()&&state.sched.school.on && (mins(state.sched.school.from)===null||mins(state.sched.school.to)===null)) return 'اكتب مواعيد المدرسة (من / لـ).';
     if(weekFree()<=0) return 'مفيش وقت فاضي في الأسبوع. راجع النوم والمواعيد.';
     return '';
   }
@@ -929,7 +707,37 @@ function next(){
   var e=validate();
   if(e){ var box=$('#obErr'); box.textContent=e; box.classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); return }
   if(step<TOTAL-1){ step++; renderStep(); window.scrollTo({top:0,behavior:'smooth'}); return }
-  buildPlan(); save(); renderAll(); go('today');
+  planLoading();
+}
+
+var PLAN_LINES=[
+  'من طلب العلا سهر الليالي.',
+  'فيه طالب تاني قاعد بيذاكر دلوقتي وهو تعبان، عشان عايز يوصل.',
+  'الفرق بينك وبين اللي سبقك مش ذكاء، أيام.',
+  'متراكمك مش جبل، هو بس محاضرات لسه ما شفتهاش.',
+  'ابدأ بأصعب حاجة، والباقي بيهون.',
+  'كل محاضرة بتخلصها بتقرّبك من يوم فاضي.',
+  'مش لازم تبقى متحمس، لازم تبقى موجود.'
+];
+function pickLine(){
+  var last=-1;
+  try{ last=parseInt(localStorage.getItem('nz_line'),10) }catch(e){}
+  var i=Math.floor(Math.random()*PLAN_LINES.length);
+  if(PLAN_LINES.length>1 && i===last) i=(i+1)%PLAN_LINES.length;
+  try{ localStorage.setItem('nz_line',String(i)) }catch(e){}
+  return PLAN_LINES[i];
+}
+function planLoading(){
+  var box=$('#v-load'); if(!box){ buildPlan(); save(); renderAll(); go('today'); return }
+  box.innerHTML='<div class="auth load planload"><div class="spinner"></div>'+
+    '<h1>بنعملك خطتك دلوقتي 👀</h1>'+
+    '<p class="planline">'+esc(pickLine())+'</p>'+
+    '<p class="hint">ثانية واحدة.</p></div>';
+  go('load');
+  setTimeout(function(){
+    buildPlan(); save();
+    go('today'); renderAll();
+  },750);
 }
 
 /* ---------- ربط المحرك بالواجهة ---------- */
@@ -1018,7 +826,22 @@ function streakWord(n){
   if(n>=3&&n<=10) return 'أيام ورا بعض';
   return 'يوم ورا بعض';
 }
-function paintStreak(){ var n=streak(); var c=$('#streakChip'); c.style.display=n?'':'none'; $('#streakNum').textContent=n }
+function paintStreak(){ var sn=$('#streakNum'); if(sn) sn.textContent=streak() }
+function flameBar(){
+  var plan=state.plan; if(!plan||!plan.days||!plan.days.length) return '';
+  var tk=dk(new Date()), h='<div class="fbar" id="flameBar">';
+  plan.days.forEach(function(d,i){
+    var st=dayStats(d), lit=st.total>0&&st.done>=st.total, now=(d.key===tk);
+    h+='<div class="fday'+(lit?' lit':'')+(now?' now':'')+'" data-fd="'+d.key+'">'+
+         '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c2.6 3.3 1.2 5.4.2 6.6-1 1.2-1.6 2.2-1 3.4.6 1.2 2.3 1.2 2.9-.2.6-1.4.2-2.6.2-2.6s3.7 2.2 3.7 6.1c0 3.5-2.7 6.2-6 6.2s-6-2.7-6-6.2c0-4.9 4.2-7.3 6-13.3z"/></svg>'+
+         '<span class="fd-n">'+(i+1)+'</span>'+
+       '</div>';
+  });
+  h+='</div>';
+  var n=streak();
+  h+='<div class="fcap">'+(n?'<b>'+n+'</b> '+streakWord(n)+' — كمّل ونوّر بكرة':'كل يوم بتخلصه بيولّع شعلة. ابدأ النهاردة.')+'</div>';
+  return h;
+}
 function go(tab){
   var hasPlan=!!(state&&state.plan);
   ['auth','load','ob','today','week','me','pro'].forEach(function(v){ var el=$('#v-'+v); if(!el) return; el.classList.toggle('hidden', v!==tab); if(v===tab){ el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade') } });
@@ -1061,7 +884,7 @@ function renderToday(){
     if(!isNaN(dd) && dd>=0) examLine=' · فاضل '+dd+' يوم على الامتحان';
   }
   var pct = st.total? Math.round(st.done/st.total*100):0;
-  var h='<div class="t-head"><div class="t-date" style="display:flex;align-items:center;gap:8px"><span style="flex:1">'+d.name+' '+dt.getDate()+'/'+(dt.getMonth()+1)+examLine+'</span><button class="mini" id="tEdit" type="button">'+(state.edit?'خلصت التعديل':'تعديل')+'</button></div>';
+  var h=flameBar()+'<div class="t-head"><div class="t-date" style="display:flex;align-items:center;gap:8px"><span style="flex:1">'+d.name+' '+dt.getDate()+'/'+(dt.getMonth()+1)+examLine+'</span><button class="mini" id="tEdit" type="button">'+(state.edit?'خلصت التعديل':'تعديل')+'</button></div>';
   var closed=!!d.closed;
   h+='<h1>'+(closed? 'قفلنا النهاردة' : (st.total? (st.done>=st.total?'خلصت النهاردة':(st.total===1?'النهاردة عندك مهمة واحدة':(st.total===2?'النهاردة عندك مهمتين':'النهاردة عندك '+st.total+' مهام'))) : 'يوم راحة'))+'</h1>';
   h+='<p>'+(closed? 'الباقي اتوزع على الأيام اللي جاية، ومفيش حاجة اتلغت.' : (st.total? (st.total-st.done>0? 'فاضل '+fmt(st.h-st.hd)+' ساعة بس. ابدأ بأول واحدة ومش لازم تخلص كل حاجة.' : 'قفلت النهاردة كله.') : 'مفيش مهام النهاردة.'))+'</p></div>';
@@ -1407,7 +1230,7 @@ function hydrate(){
     if(s2.teacherAt===undefined) s2.teacherAt=null;
     if(s2.center===undefined) s2.center=(state.sched.study==='center');
     if(!s2.centerDays) s2.centerDays=(state.sched.center&&state.sched.center.days)||[];
-    if(!s2.drop) s2.drop={mode:'unknown',days:[]};
+    if(!s2.drop) s2.drop={mode:'none',days:[]};
     if(s2.drop.mode==='daily'||s2.drop.mode==='unknown'||s2.drop.unknown) s2.drop={mode:(s2.drop.mode==='unknown'?'unknown':'days'),days:s2.drop.days||[]};
     state.subs[k]=s2;
   });
@@ -1415,7 +1238,7 @@ function hydrate(){
     if(it.hours===undefined||it.hours===null){ it.hours=Math.max(0.5,Math.round(dur(it.from,it.to)*2)/2)||2 }
     delete it.from; delete it.to; delete it.type;
   });
-  if(!G[state.profile.year]){ state.profile.year=GORDER[0]; state.profile.track=G[GORDER[0]].tracks[0].id; state.profile.spec='' }
+  if(state.profile.year && !G[state.profile.year]){ state.profile.year=GORDER[0]; state.profile.track=G[GORDER[0]].tracks[0].id; state.profile.spec='' }
   syncSchool();
   state.edit=false;
 }

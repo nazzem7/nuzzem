@@ -58,9 +58,11 @@ function positionsOf(s){
   us.forEach(function(u){
     (u.lessons||[]).forEach(function(l){
       (l.lectures||[]).forEach(function(c){
+        var un=(u.name||'').trim(), ln=(l.name||'').trim();
         out.push({u:num(u.no), l:num(l.no), c:num(c.no), hours:num(c.hours)||2,
-          unitName:(u.name||'').trim()||('وحدة '+u.no),
-          lessonName:(l.name||'').trim()||('درس '+l.no)});
+          unitName:un||('وحدة '+u.no), lessonName:ln||('درس '+l.no),
+          /* لو الوحدة والدرس من غير أسماء (صف قديم اتقسم لوحدة واحدة) منعرضش هيكل وهمي */
+          named:!!(un||ln)});
       });
     });
   });
@@ -95,7 +97,7 @@ function unitsOf(state){
     if(!dd && s.centerDays && s.centerDays.length) dd=s.centerDays.slice();
     backlogOf(s).forEach(function(p){
       out.push({sub:name, lec:p.c, unit:p.u, lesson:p.l, unitName:p.unitName, lessonName:p.lessonName,
-        where:p.unitName+' · '+p.lessonName,
+        where:p.named?(p.unitName+' · '+p.lessonName):'',
         hours:p.hours, kind:'backlog', order:p.u*10000+p.l*100+p.c,
         parts:1, partHours:p.hours, dropDays:dd});
     });
