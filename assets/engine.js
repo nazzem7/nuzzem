@@ -87,8 +87,11 @@ function lightBacklog(s){
   if(!s) return [];
   var n=Math.round(num(s.backlogCount));
   if(!(n>0)) return [];
-  var hrs=num(s.lectureHours)||2, out=[];
-  for(var i=1;i<=n;i++) out.push({u:0,l:0,c:i,hours:hrs,unitName:'',lessonName:'',named:false,light:true});
+  var def=num(s.lectureHours)||2, dur=(s.lecDur&&s.lecDur.length)?s.lecDur:[], out=[];
+  for(var i=1;i<=n;i++){
+    var h=num(dur[i-1])||def;
+    out.push({u:0,l:0,c:i,hours:h,unitName:'',lessonName:'',named:false,light:true});
+  }
   return out;
 }
 function backlogOf(s){
@@ -116,7 +119,7 @@ function unitsOf(state){
   (state.reviews||[]).forEach(function(r,ri){
     if(!r) return;
     var sb=subs[r.sub];
-    if(!sb || sb.on===false) return;
+    if(!sb || sb.on===false || sb.revNone) return;
     var h=num(r.hours); if(h<=0) return;
     var label=(r.name||'').trim() || ((r.kind==='chapter')?'مراجعة على فصل':(r.kind==='unit')?'مراجعة على وحدة':'مراجعة شهرية');
     out.push({sub:r.sub, lec:null, name:label, covers:r.covers||'', coversUnits:r.coversUnits||[],
@@ -290,7 +293,7 @@ function weekPlan(state, units, opts){
   Object.keys(bySub).forEach(function(k){
     per[k]=num((state.subs[k]||{}).hrs)||2;
     listBy[k]=bySub[k].units.slice().sort(function(a,b){
-      var ra=(a.kind==='new')?0:(a.kind==='review'?1:2), rb=(b.kind==='new')?0:(b.kind==='review'?1:2);
+      var ra=(a.kind==='new')?3:(a.kind==='review'?1:2), rb=(b.kind==='new')?3:(b.kind==='review'?1:2);
       if(ra!==rb) return ra-rb;
       return (a.order||0)-(b.order||0);
     });
@@ -324,7 +327,7 @@ function weekPlan(state, units, opts){
   Object.keys(bySub).forEach(function(k){
     if(picked[k].length || !bySub[k].units.length) return;
     var u2=listBy[k][0]||bySub[k].units.slice().sort(function(a,b){
-      var ra=(a.kind==='new')?0:(a.kind==='review'?1:2), rb=(b.kind==='new')?0:(b.kind==='review'?1:2);
+      var ra=(a.kind==='new')?3:(a.kind==='review'?1:2), rb=(b.kind==='new')?3:(b.kind==='review'?1:2);
       if(ra!==rb) return ra-rb;
       return (a.order||0)-(b.order||0);
     })[0];
@@ -487,18 +490,56 @@ function weekPlan(state, units, opts){
   });
 
   days.forEach(function(dd){ dd.tasks.sort(function(a,b){ return (a.at||'').localeCompare(b.at||'') }) });
-  var overflow=0; units.forEach(function(u){ if(u.rem>0.01) overflow+=u.rem });
+  var overflow=0; units.forEach(function(u){ if(u.optional) return; if(u.rem>0.01) overflow+=u.rem });
   return {made:Date.now(), days:days, overflow:r2(overflow)};
 }
 
-function build(state){
-  var units=unitsOf(state), tkd=new Date().getDay();
-  /* الدرس الجديد لازم يتفرج عليه قبل ما ينزل اللي بعده */
-  units.forEach(function(u){
-    if(u.kind!=='new' || !u.dropDays) return;
-    for(var d=1;d<=7;d++){ if(u.dropDays.indexOf((tkd+d)%7)>-1){ u.mustBy=d; break } }
+/* الدروس الجديدة: لو متراكم المادة كله دخل في خطة الأسبوع (خلص)، بنحط المحاضرة
+   الجديدة في يوم نزولها — حسب أيام النزول وعدد المحاضرات في الأسبوع. */
+function newLecturesOf(state, units, plan){
+  if(!plan||!plan.days||!plan.days.length) return [];
+  var subs=state.subs||{}, tot={}, placed={}, out=[];
+  units.forEach(function(u){ if(u.kind==='new') return; tot[u.sub]=r2((tot[u.sub]||0)+u.hours) });
+  plan.days.forEach(function(d){
+    (d.tasks||[]).forEach(function(t){
+      if(t.kind==='new') return;
+      placed[t.sub]=r2((placed[t.sub]||0)+t.hours);
+    });
   });
-  return weekPlan(state, units);
+  Object.keys(subs).forEach(function(k){
+    var sb=subs[k]||{};
+    if(sb.on===false) return;
+    if((placed[k]||0) < (tot[k]||0)-0.01) return;  /* لسه فيه متراكم ما دخلش */
+    var d=sb.drop||{};
+    if(d.mode!=='days'||!d.days||!d.days.length) return;
+    var per=Math.max(1,Math.min(4,Math.round(num(d.perWeek))||1));
+    var hrs=num(sb.lectureHours)||2, n0=Math.round(num(sb.backlogCount))||0;
+    var pos=positionsOf(sb);
+    if(pos.length){ var last=pos[pos.length-1]; n0=last.c; if(!num(sb.lectureHours)) hrs=num(last.hours)||2 }
+    var days=d.days.slice();
+    for(var i=0;i<per;i++){
+      var wd=days[i%days.length], di=-1;
+      for(var j=0;j<plan.days.length;j++){
+        var dt=new Date(plan.days[j].key+'T00:00:00');
+        if(dt.getDay()===wd){ di=j; break }
+      }
+      if(di<0) continue;
+      out.push({sub:k, lec:n0+i+1, unit:null, lesson:null, unitName:'', lessonName:'', where:'',
+        hours:hrs, kind:'new', order:1e6+n0+i, parts:1, partHours:hrs,
+        dropDays:days, mustDay:di, optional:true});
+    }
+  });
+  return out;
+}
+function build(state){
+  var units=unitsOf(state);
+  var plan=weekPlan(state, units);
+  var add=newLecturesOf(state, units, plan);
+  if(add.length){
+    var p2=weekPlan(state, units.concat(add));
+    if(p2&&p2.days&&p2.days.length) return p2;
+  }
+  return plan;
 }
 
 function replan(state, opts){

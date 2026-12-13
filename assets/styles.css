@@ -383,3 +383,15 @@ textarea.in{min-height:64px;resize:vertical}
 .linky{display:inline-block;background:none;border:0;padding:9px 2px;margin-top:4px;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .linky:active{opacity:.55}
 .advbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:11px}
+
+/* ---- أخطاء الخانات: صندوق أحمر تحت الخانة بالظبط ---- */
+.ferr{display:none;color:var(--warn);font-size:12.5px;font-weight:800;line-height:1.55;margin-top:6px}
+.ferr.on{display:block}
+.in.bad{border-color:var(--warn);background:#FDF6F6;box-shadow:0 0 0 3px rgba(180,60,60,.08)}
+/* ---- مدة كل محاضرة ---- */
+.lecbox{margin-top:12px;background:var(--line2);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.lecbh{font-size:12.5px;font-weight:900;color:var(--ink2);margin-bottom:3px}
+.lecrow2{display:grid;grid-template-columns:1fr 88px 42px;align-items:center;gap:8px;margin-top:8px}
+.lecrow2 .lname{font-size:13px;font-weight:800;color:var(--ink2)}
+.lecrow2 .lhrs{padding:9px 10px;text-align:center;font-weight:800}
+.lecrow2 .lunit{font-size:12px;font-weight:700;color:var(--muted)}

@@ -31,6 +31,21 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function num(v){var n=parseFloat(v); return isNaN(n)?0:n}
 function fmt(h){return (Math.round(h*10)/10).toString()}
 function frac(a,b){return '<span dir="ltr" style="unicode-bidi:isolate">'+a+'/'+b+'</span>'}
+/* أخطاء الخانات: كل خانة ليها صندوق أحمر تحتها بالظبط */
+var FERR={};
+function ferr(key,msg){ if(!FERR[key]) FERR[key]=msg }
+function ferrBox(key){ return '<div class="ferr" data-err="'+key+'"></div>' }
+function paintFerr(){
+  var first=null;
+  $$('[data-err]').forEach(function(el){
+    var k=el.getAttribute('data-err'), m=FERR[k]||'';
+    el.textContent=m; el.classList.toggle('on',!!m);
+    if(m && !first) first=el;
+  });
+  $$('[data-fkey]').forEach(function(inp){ inp.classList.toggle('bad',!!FERR[inp.getAttribute('data-fkey')]) });
+  if(first){ try{ first.scrollIntoView({block:'center',behavior:'smooth'}) }catch(e){} }
+  return !!first;
+}
 var dk=NZEngine.dk, pad=NZEngine.pad;
 
 /* ---------- onboarding ---------- */
@@ -47,7 +62,7 @@ var TOTAL=6;
 var REV=[{k:'monthly',t:'شهري'},{k:'chapter',t:'على فصل'},{k:'unit',t:'على وحدة'}];
 var STUDY=[{k:'online',t:'أونلاين'},{k:'center',t:'سنتر'},{k:'both',t:'الاتنين'}];
 var DROPS=[{k:'days',t:'أيام محددة'},{k:'unknown',t:'مش عارف'}];
-function subInit(){ return {on:true,units:[],teacherAt:null,watched:[],center:null,centerDays:[],drop:{mode:'none',days:[]},teacherName:'',backlogCount:null,lectureHours:null,adv:false} }
+function subInit(){ return {on:true,units:[],teacherAt:null,watched:[],center:null,centerMode:null,centerDays:[],drop:{mode:'none',days:[],perWeek:null},teacherName:'',backlogCount:null,lectureHours:null,lecDur:[],revNone:false,adv:false} }
 function subUnits(k){
   var s=state.subs[k]||subInit();
   if(!s.units) s.units=[];
@@ -72,6 +87,31 @@ function lecList(k){
   if(s.lecHours.length>n) s.lecHours=s.lecHours.slice(0,n);
   state.subs[k]=s;
   return s.lecHours;
+}
+/* مدة كل محاضرة لوحدها في المسار الخفيف */
+function lecDurOf(s){
+  var n=Math.max(0,Math.round(num(s.backlogCount)));
+  if(!s.lecDur) s.lecDur=[];
+  while(s.lecDur.length<n){
+    var d=(s.lectureHours===null||s.lectureHours===undefined||s.lectureHours==='')?null:num(s.lectureHours);
+    s.lecDur.push(d);
+  }
+  if(s.lecDur.length>n) s.lecDur=s.lecDur.slice(0,n);
+  return s.lecDur;
+}
+function lecDurBox(k){
+  var s2=state.subs[k]||subInit(), n=Math.max(0,Math.round(num(s2.backlogCount)));
+  if(!n) return '';
+  var arr=lecDurOf(s2), h='<div class="lecbox"><div class="lecbh">مدة كل محاضرة لوحدها</div>'+
+    '<p class="hint" style="margin:0 0 4px">لو مش عارف المدة بالظبط، حط أقرب رقم — التقريبي كفاية.</p>';
+  for(var i=0;i<n;i++){
+    var key='lcd-'+k+'-'+i;
+    h+='<div class="lecrow2"><span class="lname">محاضرة '+(i+1)+'</span>'+
+       '<input class="in lhrs" type="number" min="0.5" max="8" step="0.5" data-fkey="'+key+'" data-lcd="'+esc(k)+'" data-i="'+i+'" value="'+(num(arr[i])?esc(arr[i]):'')+'" placeholder="مثال: 2">'+
+       '<span class="lunit">ساعة</span></div>'+ferrBox(key);
+  }
+  h+='<button class="btn ghost sm" type="button" data-samelcd="'+esc(k)+'" style="margin-top:10px">كلهم نفس المدة</button></div>';
+  return h;
 }
 function revsAll(){
   if(!state.reviews) state.reviews=[];
@@ -139,8 +179,8 @@ function dayChips(sel,attr){
 function dayChipsK(sel,attr,k){
   return DAYS.map(function(d,i){ return '<button class="chip" type="button" data-'+attr+'="'+i+'" data-k="'+esc(k)+'" aria-pressed="'+(sel.indexOf(i)>-1?'true':'false')+'">'+d+'</button>' }).join('');
 }
-function timeField(id,label,val){
-  return '<div><label class="lbl-sm">'+label+'</label><input class="in" type="time" id="'+id+'" value="'+esc(val)+'"></div>';
+function timeField(id,label,val,key){
+  return '<div><label class="lbl-sm">'+label+'</label><input class="in" type="time" id="'+id+'"'+(key?' data-fkey="'+key+'"':'')+' value="'+esc(val)+'">'+(key?ferrBox(key):'')+'</div>';
 }
 var PREFS=[{k:'morning',t:'الصبح'},{k:'afternoon',t:'بعد الضهر'},{k:'evening',t:'بالليل'},{k:'night',t:'متأخر بعد ١٢'}];
 function itemCard(it,idx){
@@ -193,26 +233,35 @@ function unitsEditor(k){
   return h;
 }
 function reviewsBlock(k){
-  var all=revsAll(), mine=[];
+  var s2=state.subs[k]||subInit(), all=revsAll(), mine=[];
   all.forEach(function(r,i){ if(r.sub===k) mine.push({r:r,i:i}) });
-  var us=subUnits(k);
-  var h='<div class="revbox"><div class="revhead">مراجعات '+esc(k)+'</div>';
-
-  mine.forEach(function(m){
-    var r=m.r, i=m.i;
-    h+='<div class="revitem">'+
-      '<input class="in" data-rname="'+i+'" placeholder="اسمها إيه؟ مثال: مراجعة شهر نوفمبر" value="'+esc(r.name||'')+'">'+
-      '<div class="row2" style="margin-top:8px">'+
-        '<div><label class="lbl-sm">كام ساعة</label><input class="in" type="number" min="0.5" max="20" step="0.5" data-rhrs="'+i+'" value="'+(num(r.hours)?esc(r.hours):'')+'" placeholder="4"></div>'+
-        '<div><label class="lbl-sm">النوع</label><div class="chips">'+REV.map(function(x){ return '<button class="chip" type="button" data-rkind="'+i+'" data-v="'+x.k+'" aria-pressed="'+((r.kind||'')===x.k?'true':'false')+'">'+x.t+'</button>' }).join('')+'</div></div>'+
-      '</div>'+
-      (us.length?'<div style="margin-top:8px"><label class="lbl-sm">بتغطي أنهي وحدات؟</label><div class="chips">'+us.map(function(u){
-        var on=(r.coversUnits||[]).indexOf(u.no)>-1;
-        return '<button class="chip" type="button" data-rcov="'+i+'" data-u="'+u.no+'" aria-pressed="'+(on?'true':'false')+'">وحدة '+u.no+'</button>';
-      }).join('')+'</div></div>':'')+
-      '<button class="btn ghost sm" type="button" data-rdel="'+i+'" style="margin-top:8px">امسح المراجعة</button></div>';
-  });
-  h+='<button class="btn ghost sm" type="button" data-addrev="'+esc(k)+'" style="margin-top:8px">+ ضيف مراجعة</button></div>';
+  var us=subUnits(k), none=!!s2.revNone;
+  var h='<div class="revbox"><div class="revhead">مراجعات '+esc(k)+'</div>'+
+    '<p class="hint" style="margin:0 0 9px">عندك مراجعات شاملة على وحدة أو فصل؟ حدد كام مراجعة، بتغطي إيه، وبتاخد كام ساعة. لو مفيش خالص، اختار «معنديش مراجعات».</p>'+
+    '<div class="chips">'+
+      '<button class="chip" type="button" data-revhas="'+esc(k)+'" data-v="1" aria-pressed="'+(!none?'true':'false')+'">عندي مراجعات</button>'+
+      '<button class="chip" type="button" data-revhas="'+esc(k)+'" data-v="0" aria-pressed="'+(none?'true':'false')+'">معنديش مراجعات</button>'+
+    '</div>';
+  if(!none){
+    mine.forEach(function(m){
+      var r=m.r, i=m.i;
+      h+='<div class="revitem" style="margin-top:10px">'+
+        '<input class="in" data-fkey="rn-'+i+'" data-rname="'+i+'" placeholder="اسمها إيه؟ مثال: مراجعة شهر نوفمبر" value="'+esc(r.name||'')+'">'+ferrBox('rn-'+i)+
+        '<div class="row2" style="margin-top:8px">'+
+          '<div><label class="lbl-sm">كام ساعة</label><input class="in" type="number" min="0.5" max="20" step="0.5" data-fkey="rh-'+i+'" data-rhrs="'+i+'" value="'+(num(r.hours)?esc(r.hours):'')+'" placeholder="مثال: 4">'+ferrBox('rh-'+i)+'</div>'+
+          '<div><label class="lbl-sm">النوع</label><div class="chips">'+REV.map(function(x){ return '<button class="chip" type="button" data-rkind="'+i+'" data-v="'+x.k+'" aria-pressed="'+((r.kind||'')===x.k?'true':'false')+'">'+x.t+'</button>' }).join('')+'</div>'+ferrBox('rk-'+i)+'</div>'+
+        '</div>'+
+        (us.length
+          ? '<div style="margin-top:8px"><label class="lbl-sm">بتغطي أنهي وحدات؟</label><div class="chips">'+us.map(function(u){
+              var on=(r.coversUnits||[]).indexOf(u.no)>-1;
+              return '<button class="chip" type="button" data-rcov="'+i+'" data-u="'+u.no+'" aria-pressed="'+(on?'true':'false')+'">وحدة '+u.no+'</button>';
+            }).join('')+'</div>'+ferrBox('rc-'+i)+'</div>'
+          : '<div style="margin-top:8px"><label class="lbl-sm">بتغطي إيه؟</label><input class="in" data-fkey="rc-'+i+'" data-rcovers="'+i+'" placeholder="مثال: الوحدة الرابعة كلها، أو الفصل الأول" value="'+esc(r.covers||'')+'">'+ferrBox('rc-'+i)+'</div>')+
+        '<button class="btn ghost sm" type="button" data-rdel="'+i+'" style="margin-top:9px">امسح المراجعة</button></div>';
+    });
+    h+='<button class="btn ghost sm" type="button" data-addrev="'+esc(k)+'" style="margin-top:10px">'+(mine.length?'+ ضيف مراجعة تانية':'+ ضيف مراجعة')+'</button>';
+  }
+  h+='</div>';
   return h;
 }
 function renderStep(){
@@ -225,16 +274,16 @@ function renderStep(){
   if(step===0){
     h+='<div class="ob-head"><h1>أهلاً بيك</h1><p>خطوات صغيرة، وبعدها يبقى عندك خطة أسبوع على مقاسك.</p></div>';
     h+='<div class="card pad">';
-    h+='<div class="field"><label for="oName">اسمك</label><input class="in" id="oName" placeholder="اكتب اسمك" value="'+esc(state.profile.name)+'"></div>';
+    h+='<div class="field"><label for="oName">اسمك</label><input class="in" id="oName" data-fkey="name" placeholder="اكتب اسمك" value="'+esc(state.profile.name)+'">'+ferrBox('name')+'</div>';
     h+='<div class="field"><label for="oYear">السنة الدراسية</label><select class="in" id="oYear">'+
         '<option value=""'+(!state.profile.year?' selected':'')+'>اختار سنتك</option>'+
-        GORDER.map(function(k){ return '<option value="'+k+'"'+(state.profile.year===k?' selected':'')+'>'+esc(G[k].name)+'</option>'}).join('')+'</select>';
+        GORDER.map(function(k){ return '<option value="'+k+'"'+(state.profile.year===k?' selected':'')+'>'+esc(G[k].name)+'</option>'}).join('')+'</select>'+ferrBox('year');
     if(gr&&gr.ui_note) h+='<div class="hint" style="margin-top:6px">'+esc(gr.ui_note)+'</div>';
     h+='</div>';
     if(gr&&gr.tracks.length>1){
       h+='<div class="field"><label for="oTrack">'+(gr.system==='bac'?'المسار':'الشعبة')+'</label><select class="in" id="oTrack">'+
           '<option value=""'+(!state.profile.track?' selected':'')+'>اختار '+(gr.system==='bac'?'المسار':'الشعبة')+'</option>'+
-          gr.tracks.map(function(t){return '<option value="'+t.id+'"'+(state.profile.track===t.id?' selected':'')+'>'+esc(t.name)+'</option>'}).join('')+'</select></div>';
+          gr.tracks.map(function(t){return '<option value="'+t.id+'"'+(state.profile.track===t.id?' selected':'')+'>'+esc(t.name)+'</option>'}).join('')+'</select>'+ferrBox('track')+'</div>';
     }
     h+='</div>';
   }
@@ -246,7 +295,7 @@ function renderStep(){
       save();
       h+='<div class="grp"><div class="lbl">المواد <span>في المجموع</span></div>';
       subs.forEach(function(s){ h+=subOpt(s.name,'',true) });
-      h+='</div>';
+      h+='</div>'+ferrBox('subs');
     }
     if(t&&t.choose_one){
       h+='<div class="grp"><div class="lbl">'+esc(t.choose_one.label||'مادة التخصص')+'</div><div class="chips">';
@@ -254,7 +303,7 @@ function renderStep(){
         var on = state.profile.spec===o.name;
         h+='<button class="chip" type="button" data-spec="'+esc(o.name)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(o.name)+'</button>';
       });
-      h+='</div><div class="hint" style="margin-top:7px">مادة التخصص بتتضاف للمجموع، وهي أهم مادة في مسارك.</div></div>';
+      h+='</div>'+ferrBox('spec')+'<div class="hint" style="margin-top:7px">مادة التخصص بتتضاف للمجموع، وهي أهم مادة في مسارك.</div></div>';
     }
     var extra=Object.keys(state.subs).filter(function(k){ return state.subs[k].custom });
     if(extra.length){
@@ -268,7 +317,7 @@ function renderStep(){
     var list=selSubjects(), hpd=state.profile.hoursPerDay;
     h+='<div class="ob-head"><h1>منهجك وانت واقف فين</h1><p>المهم هنا حاجتين لكل مادة: المدرس وصل فين، وكام محاضرة وراك. اكتبهم بالاسم وخلص. لو حابب تفصّل وحدات ودروس، فيه «أضف تفاصيل أكتر» تحت كل مادة — اختياري.</p></div>';
     h+='<div class="card pad" style="margin-bottom:10px"><label class="lbl-sm">بتقدر تذاكر كام ساعة في اليوم؟</label>'+
-       '<input class="in" id="oHPD" type="number" min="0.5" max="14" step="0.5" value="'+(num(hpd)?esc(hpd):'')+'" placeholder="مثال: 3">'+
+       '<input class="in" id="oHPD" data-fkey="hpd" type="number" min="0.5" max="14" step="0.5" value="'+(num(hpd)?esc(hpd):'')+'" placeholder="مثال: 3">'+ferrBox('hpd')+
        '<p class="hint" id="hpdHint" style="margin-top:8px">'+hpdHint(hpd)+'</p></div>';
     if(!list.length){ h+='<div class="card pad"><p class="hint">ارجع خطوة لورا واختار المواد الأول.</p></div>'; }
     list.forEach(function(k){
@@ -285,15 +334,15 @@ function renderStep(){
       h+='<div class="card pad" style="margin-bottom:10px">'+
          '<div class="subhead"><b>'+esc(k)+'</b>'+(back.length?'<span class="pillz">'+back.length+' محاضرة متراكم</span>':'')+'</div>';
       if(!tree){
-        /* المسار الخفيف: اسم الموضع + عدد المتراكم + مدة المحاضرة */
+        /* المسار الخفيف: الموضع + عدد المتراكم + مدة كل محاضرة */
         h+='<div class="field" style="margin:0 0 10px"><label class="lbl-sm">المدرس وصل فين؟</label>'+
-           '<input class="in" data-tname="'+esc(k)+'" placeholder="مثال: الوحدة الرابعة — الدرس الأول" value="'+esc(s2.teacherName||'')+'"></div>'+
+           '<input class="in" data-fkey="pos-'+esc(k)+'" data-tname="'+esc(k)+'" placeholder="مثال: محاضرة 5 — الدرس الثاني — وحدة 4" value="'+esc(s2.teacherName||'')+'">'+ferrBox('pos-'+esc(k))+'</div>'+
            '<div class="row2">'+
              '<div><label class="lbl-sm">متراكم كام محاضرة؟</label>'+
-             '<input class="in" type="number" min="0" max="200" step="1" data-bcount="'+esc(k)+'" placeholder="مثال: 6" value="'+((s2.backlogCount===null||s2.backlogCount===undefined||s2.backlogCount==='')?'':esc(s2.backlogCount))+'"></div>'+
-             '<div><label class="lbl-sm">المحاضرة كام ساعة؟</label>'+
-             '<input class="in" type="number" min="0.5" max="8" step="0.5" data-lh="'+esc(k)+'" placeholder="مثال: 2" value="'+((s2.lectureHours===null||s2.lectureHours===undefined||s2.lectureHours==='')?'':esc(s2.lectureHours))+'"></div>'+
-           '</div>';
+             '<input class="in" type="number" min="0" max="200" step="1" data-fkey="cnt-'+esc(k)+'" data-bcount="'+esc(k)+'" placeholder="مثال: 6" value="'+((s2.backlogCount===null||s2.backlogCount===undefined||s2.backlogCount==='')?'':esc(s2.backlogCount))+'">'+ferrBox('cnt-'+esc(k))+'</div>'+
+             '<div><label class="lbl-sm">المحاضرة كام ساعة؟ (تقريبي كفاية)</label>'+
+             '<input class="in" type="number" min="0.5" max="8" step="0.5" data-fkey="lh-'+esc(k)+'" data-lh="'+esc(k)+'" placeholder="مثال: 2" value="'+((s2.lectureHours===null||s2.lectureHours===undefined||s2.lectureHours==='')?'':esc(s2.lectureHours))+'">'+ferrBox('lh-'+esc(k))+'</div>'+
+           '</div>'+lecDurBox(k);
       } else {
         h+='<div class="posrow"><span class="plabel">المدرس وصل فين؟</span>'+
            '<select class="in ps" data-tu="'+esc(k)+'">'+subUnits(k).map(function(u){ return '<option value="'+u.no+'"'+(+u.no===curU?' selected':'')+'>وحدة '+u.no+'</option>' }).join('')+'</select>'+
@@ -313,46 +362,52 @@ function renderStep(){
     var sc=state.sched;
     h+='<div class="ob-head"><h1>يومك بيبدأ إمتى؟</h1><p>عشان الخطة تتحط في الوقت اللي انت فعلاً صاحي فيه، مش في وقت خيالي.</p></div>';
     h+='<div class="card pad"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
-       timeField('oSleep','بتنام',sc.sleep)+timeField('oWake','بتصحى',sc.wake)+'</div>'+
+       timeField('oSleep','بتنام',sc.sleep,'sleep')+timeField('oWake','بتصحى',sc.wake,'wake')+'</div>'+
        '<p class="hint" style="margin-top:10px">ساعات النوم مش هتتحسب. هنحسب اللي انت صاحي فيه بس.</p></div>';
     h+='<div class="sec"><h2>بتحب تذاكر إمتى؟</h2></div>';
     h+='<div class="card pad"><div class="chips" id="prefChips">'+
        PREFS.map(function(p){ return '<button class="chip" type="button" data-pref="'+p.k+'" aria-pressed="'+(sc.prefs.indexOf(p.k)>-1?'true':'false')+'">'+p.t+'</button>' }).join('')+
-       '</div><p class="hint" style="margin-top:10px">اختار واحد أو أكتر. الخطة هتحط المهام الثقيلة في الوقت اللي بتحبه.</p></div>';
+       '</div>'+ferrBox('prefs')+'<p class="hint" style="margin-top:10px">اختار واحد أو أكتر. الخطة هتحط المهام الثقيلة في الوقت اللي بتحبه.</p></div>';
   }
   if(step===4){
     var sc2=state.sched;
-    h+='<div class="ob-head"><h1>دروسك إيه؟</h1></div>';
+    h+='<div class="ob-head"><h1>دروسك إيه؟</h1><p>اختار الشكل العام الأول، وبعدها لكل مادة لوحدها: سنتر، أونلاين، ولا الاتنين.</p></div>';
     h+='<div class="card pad"><div class="chips" id="studyChips">'+
        STUDY.map(function(o){ return '<button class="chip" type="button" data-study="'+o.k+'" aria-pressed="'+(sc2.study===o.k?'true':'false')+'">'+o.t+'</button>' }).join('')+
-       '</div></div>';
+       '</div>'+ferrBox('study')+'</div>';
     var dlist=selSubjects();
-    if(dlist.length && (sc2.study==='center'||sc2.study==='both')){
-      h+='<div class="sec"><h2>السنتر</h2></div>';
+    if(dlist.length && sc2.study){
+      h+='<div class="sec"><h2>كل مادة لوحدها</h2></div>';
       dlist.forEach(function(k){
         var s2=state.subs[k]||subInit();
-        var atCenter=(sc2.study==='center') || s2.center===true;
+        if(s2.centerMode===undefined) s2.centerMode=null;
         if(!s2.centerDays) s2.centerDays=[];
-        h+='<div class="card pad" style="margin-bottom:10px"><div class="subhead"><b>'+esc(k)+'</b>'+(atCenter&&s2.centerDays.length?'<span class="pillz">سنتر</span>':'')+'</div>';
-        if(sc2.study==='both'){
-          h+='<div class="chips">'+
-             '<button class="chip" type="button" data-cat="'+esc(k)+'" data-v="1" aria-pressed="'+(s2.center===true?'true':'false')+'">المادة دي في السنتر</button>'+
-             '<button class="chip" type="button" data-cat="'+esc(k)+'" data-v="0" aria-pressed="'+(s2.center===false?'true':'false')+'">أونلاين بس</button></div>';
-        }
+        var m=s2.centerMode, atCenter=(m==='center'||m==='both');
+        h+='<div class="card pad" style="margin-bottom:10px"><div class="subhead"><b>'+esc(k)+'</b>'+(atCenter&&s2.centerDays.length?'<span class="pillz">سنتر</span>':'')+'</div>'+
+           '<div class="chips">'+
+             '<button class="chip" type="button" data-cmode="'+esc(k)+'" data-v="center" aria-pressed="'+(m==='center'?'true':'false')+'">سنتر</button>'+
+             '<button class="chip" type="button" data-cmode="'+esc(k)+'" data-v="online" aria-pressed="'+(m==='online'?'true':'false')+'">أونلاين</button>'+
+             '<button class="chip" type="button" data-cmode="'+esc(k)+'" data-v="both" aria-pressed="'+(m==='both'?'true':'false')+'">الاتنين</button>'+
+           '</div>'+ferrBox('cm-'+esc(k));
         if(atCenter){
-          h+='<div class="chips" style="margin-top:10px">'+dayChipsK(s2.centerDays,'cday2',k)+'</div>';
+          h+='<div style="margin-top:12px"><label class="lbl-sm">أيام السنتر</label><div class="chips">'+dayChipsK(s2.centerDays,'cday2',k)+'</div>'+ferrBox('cd-'+esc(k))+'</div>';
         }
         h+='</div>';
       });
     }
-    if(dlist.length && sc2.study!=='center'){
+    var rels=dlist.filter(function(k){ var m=(state.subs[k]||{}).centerMode; return m!=='center' });
+    if(rels.length){
       h+='<div class="sec"><h2>دروس كل مادة بتتنزل إمتى؟</h2></div>';
-      dlist.forEach(function(k){
-        var s2=state.subs[k]||subInit(); if(!s2.drop) s2.drop={mode:'none',days:[]};
+      h+='<p class="hint" style="margin:-4px 0 10px">عشان أول ما تخلص المتراكم نحط المحاضرة الجديدة في الجدول في يوم نزولها.</p>';
+      rels.forEach(function(k){
+        var s2=state.subs[k]||subInit(); if(!s2.drop) s2.drop={mode:'none',days:[],perWeek:null};
         h+='<div class="card pad" style="margin-bottom:10px"><div class="subhead"><b>'+esc(k)+'</b></div>'+
-           '<div class="chips">'+DROPS.map(function(o){ return '<button class="chip" type="button" data-drop="'+o.k+'" data-k="'+esc(k)+'" aria-pressed="'+(s2.drop.mode===o.k?'true':'false')+'">'+o.t+'</button>' }).join('')+'</div>';
+           '<div class="chips">'+DROPS.map(function(o){ return '<button class="chip" type="button" data-drop="'+o.k+'" data-k="'+esc(k)+'" aria-pressed="'+(s2.drop.mode===o.k?'true':'false')+'">'+o.t+'</button>' }).join('')+'</div>'+ferrBox('dp-'+esc(k));
         if(s2.drop.mode==='days'){
-          h+='<div class="chips" style="margin-top:10px">'+dayChipsK(s2.drop.days,'dday',k)+'</div>';
+          h+='<div style="margin-top:12px"><label class="lbl-sm">بتنزل في أنهي أيام؟</label><div class="chips">'+dayChipsK(s2.drop.days,'dday',k)+'</div>'+ferrBox('dd-'+esc(k))+'</div>';
+          h+='<div style="margin-top:12px"><label class="lbl-sm">بتنزل كام محاضرة في الأسبوع؟</label><div class="chips">'+
+             [1,2,3,4].map(function(n){ return '<button class="chip" type="button" data-dpw="'+esc(k)+'" data-v="'+n+'" aria-pressed="'+(+s2.drop.perWeek===n?'true':'false')+'">'+(n===1?'محاضرة واحدة':(n===2?'محاضرتين':(n===3?'3 محاضرات':'4 محاضرات')))+'</button>' }).join('')+
+             '</div>'+ferrBox('dw-'+esc(k))+'</div>';
         }
         h+='</div>';
       });
@@ -538,15 +593,27 @@ function bindStep(){
       var k=inp.dataset.bcount, s2=state.subs[k]||subInit();
       var v=inp.value.trim();
       s2.backlogCount=(v==='')?null:Math.max(0,Math.round(num(v)));
-      state.subs[k]=s2; save();
-      var sm=document.getElementById('sum-'+k); if(sm) sm.innerHTML=sumText(k);
+      lecDurOf(s2); state.subs[k]=s2; save(); renderStep();
     }});
     $$('#obBody [data-lh]').forEach(function(inp){inp.onchange=function(){
       var k=inp.dataset.lh, s2=state.subs[k]||subInit();
       var v=inp.value.trim();
       s2.lectureHours=(v==='')?null:Math.max(0.5,num(v));
+      if(s2.lectureHours){ var arr=lecDurOf(s2); for(var i=0;i<arr.length;i++){ if(!num(arr[i])) arr[i]=s2.lectureHours } }
+      state.subs[k]=s2; save(); renderStep();
+    }});
+    $$('#obBody [data-lcd]').forEach(function(inp){inp.onchange=function(){
+      var k=inp.dataset.lcd, s2=state.subs[k]||subInit(), arr=lecDurOf(s2);
+      arr[+inp.dataset.i]=(inp.value.trim()==='')?null:Math.max(0.5,num(inp.value));
       state.subs[k]=s2; save();
       var sm=document.getElementById('sum-'+k); if(sm) sm.innerHTML=sumText(k);
+    }});
+    $$('#obBody [data-samelcd]').forEach(function(b){b.onclick=function(){
+      var k=b.dataset.samelcd, s2=state.subs[k]||subInit(), arr=lecDurOf(s2), first=null;
+      for(var i=0;i<arr.length;i++){ if(num(arr[i])){ first=num(arr[i]); break } }
+      if(first===null) first=num(s2.lectureHours)||2;
+      for(var j=0;j<arr.length;j++) arr[j]=first;
+      state.subs[k]=s2; save(); renderStep(); toast('كل المحاضرات بقت '+fmt(first)+' ساعة');
     }});
     $$('#obBody [data-adv]').forEach(function(b){b.onclick=function(){
       var k=b.dataset.adv, s2=state.subs[k]||subInit();
@@ -574,8 +641,25 @@ function bindStep(){
     }});
     /* المراجعات */
     $$('#obBody [data-addrev]').forEach(function(b){b.onclick=function(){
-      revsAll().push({name:'',sub:b.dataset.addrev,hours:4,coversUnits:[],kind:''});
+      var k=b.dataset.addrev, s2=state.subs[k]||subInit();
+      s2.revNone=false; state.subs[k]=s2;
+      revsAll().push({name:'',sub:k,hours:null,coversUnits:[],covers:'',kind:''});
       save(); renderStep();
+    }});
+    $$('#obBody [data-revhas]').forEach(function(b){b.onclick=function(){
+      var k=b.dataset.revhas, s2=state.subs[k]||subInit();
+      var has=(b.dataset.v==='1');
+      s2.revNone=!has; state.subs[k]=s2;
+      if(has){
+        var any=revsAll().some(function(r){ return r.sub===k });
+        if(!any) revsAll().push({name:'',sub:k,hours:null,coversUnits:[],covers:'',kind:''});
+      } else {
+        state.reviews=revsAll().filter(function(r){ return r.sub!==k });
+      }
+      save(); renderStep();
+    }});
+    $$('#obBody [data-rcovers]').forEach(function(inp){inp.oninput=function(){
+      revsAll()[+inp.dataset.rcovers].covers=inp.value; save();
     }});
     $$('#obBody [data-rname]').forEach(function(inp){inp.oninput=function(){ revsAll()[+inp.dataset.rname].name=inp.value; save() }});
     $$('#obBody [data-rsub]').forEach(function(sel){sel.onchange=function(){ var r=revsAll()[+sel.dataset.rsub]; r.sub=sel.value; r.coversUnits=[]; save(); renderStep() }});
@@ -600,11 +684,19 @@ function bindStep(){
   }
   if(step===4){
     $$('#obBody [data-study]').forEach(function(b){b.onclick=function(){
-      s.study=b.dataset.study; save(); renderStep();
+      var v=b.dataset.study; s.study=v;
+      selSubjects().forEach(function(k){
+        var s2=state.subs[k]||subInit();
+        if(v!=='both'){ s2.centerMode=(v==='center')?'center':'online'; s2.center=(s2.centerMode==='center') }
+        state.subs[k]=s2;
+      });
+      save(); renderStep();
     }});
-    $$('#obBody [data-cat]').forEach(function(b){b.onclick=function(){
-      var k=b.dataset.cat, s2=state.subs[k]||subInit();
-      s2.center=(b.dataset.v==='1'); state.subs[k]=s2; save(); renderStep();
+    $$('#obBody [data-cmode]').forEach(function(b){b.onclick=function(){
+      var k=b.dataset.cmode, s2=state.subs[k]||subInit();
+      s2.centerMode=b.dataset.v;
+      s2.center=(s2.centerMode==='center'||s2.centerMode==='both');
+      state.subs[k]=s2; save(); renderStep();
     }});
     $$('#obBody [data-cday2]').forEach(function(b){b.onclick=function(){
       var k=b.dataset.k, s2=state.subs[k]||subInit();
@@ -613,20 +705,24 @@ function bindStep(){
       if(j>-1) s2.centerDays.splice(j,1); else s2.centerDays.push(i);
       state.subs[k]=s2; save(); b.setAttribute('aria-pressed',j>-1?'false':'true');
     }});
-
     $$('#obBody [data-drop]').forEach(function(b){b.onclick=function(){
       var k=b.dataset.k, s2=state.subs[k]||subInit();
-      s2.drop=s2.drop||{mode:'days',days:[]};
+      s2.drop=s2.drop||{mode:'days',days:[],perWeek:null};
       s2.drop.mode=b.dataset.drop;
       state.subs[k]=s2; save(); renderStep();
     }});
     $$('#obBody [data-dday]').forEach(function(b){b.onclick=function(){
       var k=b.dataset.k, s2=state.subs[k]||subInit();
-      s2.drop=s2.drop||{mode:'days',days:[]};
+      s2.drop=s2.drop||{mode:'days',days:[],perWeek:null};
       var i=+b.dataset.dday, j=s2.drop.days.indexOf(i);
       if(j>-1) s2.drop.days.splice(j,1); else s2.drop.days.push(i);
       state.subs[k]=s2; save();
       b.setAttribute('aria-pressed',j>-1?'false':'true');
+    }});
+    $$('#obBody [data-dpw]').forEach(function(b){b.onclick=function(){
+      var k=b.dataset.dpw, s2=state.subs[k]||subInit();
+      s2.drop=s2.drop||{mode:'days',days:[],perWeek:null};
+      s2.drop.perWeek=+b.dataset.v; state.subs[k]=s2; save(); renderStep();
     }});
   }
   if(step===5){
@@ -659,106 +755,103 @@ function bindAppts(){
   $$('#obBody [data-idel]').forEach(function(b){b.onclick=function(){ s.items.splice(+b.dataset.idel,1); refresh() }});
 }
 function validate(){
+  FERR={};
   if(step===0){
-    if(!state.profile.name) return 'اكتب اسمك الأول.';
-    if(!gdef()) return 'اختار السنة الدراسية.';
-    var gr0=gdef(); if(gr0.tracks.length>1&&!state.profile.track) return 'اختار '+(gr0.system==='bac'?'المسار':'الشعبة')+'.';
-    return '';
+    if(!state.profile.name) ferr('name','اكتب اسمك.');
+    if(!gdef()) ferr('year','اختار السنة الدراسية.');
+    else {
+      var gr0=gdef();
+      if(gr0.tracks.length>1&&!state.profile.track) ferr('track','اختار '+(gr0.system==='bac'?'المسار':'الشعبة')+'.');
+    }
+    return !Object.keys(FERR).length;
   }
   if(step===1){
     var tt=track();
-    if(tt&&tt.choose_one&&!state.profile.spec) return 'اختار '+(tt.choose_one.label||'مادة التخصص')+'.';
-    if(!selSubjects().length) return 'اختار مادة واحدة على الأقل.';
-    return '';
+    if(tt&&tt.choose_one&&!state.profile.spec) ferr('spec','اختار '+(tt.choose_one.label||'مادة التخصص')+'.');
+    if(!selSubjects().length) ferr('subs','اختار مادة واحدة على الأقل.');
+    return !Object.keys(FERR).length;
   }
   if(step===2){
-    var bad='';
-    if(!num(state.profile.hoursPerDay)) bad='قول بتقدر تذاكر كام ساعة في اليوم.';
+    if(!num(state.profile.hoursPerDay)) ferr('hpd','قول بتقدر تذاكر كام ساعة في اليوم.');
+    var anyBack=0;
     selSubjects().forEach(function(k){
-      var s=state.subs[k]||{}, pos=NZEngine.positionsOf(s);
+      var s2=state.subs[k]||{}, pos=NZEngine.positionsOf(s2);
       if(!pos.length){
-        var raw=(s.backlogCount===null||s.backlogCount===undefined)?'':String(s.backlogCount).trim();
-        if(raw==='') { bad=bad||('قول في '+k+' متراكم كام محاضرة.'); return }
-        if(isNaN(parseFloat(raw))||num(raw)<0) { bad=bad||('رقم المحاضرات المتراكمة في '+k+' مش مفهوم.'); return }
-        if(!num(s.lectureHours)) { bad=bad||('قول المحاضرة في '+k+' كام ساعة.'); return }
-        if(num(raw)>0 && !(s.teacherName||'').trim()) { bad=bad||('اكتب في '+k+' المدرس وصل فين (اسم الوحدة أو الدرس).'); return }
+        var raw=(s2.backlogCount===null||s2.backlogCount===undefined)?'':String(s2.backlogCount).trim();
+        if(raw===''){ ferr('cnt-'+k,'اكتب في '+k+' متراكم كام محاضرة.'); return }
+        if(isNaN(parseFloat(raw))||num(raw)<0){ ferr('cnt-'+k,'الرقم ده مش مفهوم — اكتب عدد المحاضرات بالصح.'); return }
+        var n=Math.round(num(raw));
+        if(n>0 && !(s2.teacherName||'').trim()) ferr('pos-'+k,'اكتب في '+k+' المدرس وصل فين (زي: محاضرة 5 — الدرس الثاني — وحدة 4).');
+        if(n>0){
+          if(!num(s2.lectureHours)) ferr('lh-'+k,'حط مدة المحاضرة (تقريبي كفاية).');
+          var arr=lecDurOf(s2), empty=[];
+          for(var i=0;i<n;i++){ if(!num(arr[i])) empty.push(i+1) }
+          empty.forEach(function(no){ ferr('lcd-'+k+'-'+(no-1),'مدة محاضرة '+no+' ناقصة — حط عدد الساعات، والتقريبي كفاية.') });
+        }
+        anyBack+=n;
         return;
       }
       var noH=pos.filter(function(p){ return !num(p.hours) }).length;
-      if(noH) bad=bad||('فيه محاضرات من غير مدة في '+k+' — حط المتوسط.');
-      if(!s.teacherAt) bad=bad||('قول المدرس وصل فين في '+k+'.');
+      if(noH) ferr('top','فيه محاضرات من غير مدة في '+k+' — افتح «أضف تفاصيل أكتر» وحط مدة كل محاضرة.');
+      if(!s2.teacherAt) ferr('pos-'+k,'قول المدرس وصل فين في '+k+'.');
+      anyBack+=NZEngine.backlogOf(s2).length;
     });
-    var anyBack=0;
-    selSubjects().forEach(function(k){ anyBack+=NZEngine.backlogOf(state.subs[k]||{}).length });
-    if(!anyBack) bad=bad||'مفيش متراكم في أي مادة. اكتب كام محاضرة وراك في مادة واحدة على الأقل.';
-    selSubjects().forEach(function(k){
-      var s2=state.subs[k]||{};
-      var pos=NZEngine.positionsOf(s2), unnamed=[];
-      (s2.units||[]).forEach(function(u){
-        (u.lessons||[]).forEach(function(l){
-          var hasName=((u.name||'').trim()||(l.name||'').trim());
-          (l.lectures||[]).forEach(function(c){ if(!hasName) unnamed.push(c.no) });
-        });
-      });
-      if(unnamed.length) bad=bad||('اكتب اسم الدرس أو الوحدة في '+k+' (زي: محاضرة '+unnamed[0]+' — الدرس الأول — الوحدة الرابعة)، أو اكتب «مش عارف».');
-    });
+    if(!anyBack) ferr('top','مفيش متراكم في أي مادة. اكتب كام محاضرة وراك في مادة واحدة على الأقل.');
     revsAll().forEach(function(r,i){
-      if(!(r.name||'').trim()) bad=bad||('اكتب اسم المراجعة رقم '+(i+1)+'.');
-      else if(!r.sub) bad=bad||('اختار مادة المراجعة «'+(r.name||'')+'».');
-      else if(!num(r.hours)) bad=bad||('اكتب المراجعة «'+(r.name||'')+'» بتاخد كام ساعة.');
-      else if(!r.kind) bad=bad||('اختار نوع المراجعة «'+(r.name||'')+'» (شهري / على فصل / على وحدة).');
+      if(!(r.name||'').trim()) ferr('rn-'+i,'اكتب اسم المراجعة.');
+      if(!num(r.hours)) ferr('rh-'+i,'المراجعة دي بتاخد كام ساعة؟');
+      if(!r.kind) ferr('rk-'+i,'اختار نوع المراجعة: شهري، على فصل، ولا على وحدة.');
+      if(r.kind&&r.kind!=='monthly'){
+        var us=subUnits(r.sub||'');
+        if(us.length){ if(!(r.coversUnits||[]).length) ferr('rc-'+i,'اختار المراجعة دي بتغطي أنهي وحدات.') }
+        else if(!(r.covers||'').trim()) ferr('rc-'+i,'اكتب المراجعة دي بتغطي إيه (فصل كام أو وحدة كام).');
+      }
     });
-    return bad;
+    return !Object.keys(FERR).length;
   }
   if(step===3){
-    if(mins(state.sched.wake)===null||mins(state.sched.sleep)===null) return 'اكتب وقت النوم ووقت الصحوة.';
-    if(dur(state.sched.wake,state.sched.sleep)<4) return 'الساعات دي مش واقعية. راجع وقت النوم والصحوة.';
-    if(!(state.sched.prefs||[]).length) return 'اختار بتحب تذاكر إمتى.';
-    return '';
+    if(mins(state.sched.sleep)===null) ferr('sleep','اكتب وقت النوم.');
+    if(mins(state.sched.wake)===null) ferr('wake','اكتب وقت الصحوة.');
+    if(mins(state.sched.wake)!==null&&mins(state.sched.sleep)!==null&&dur(state.sched.wake,state.sched.sleep)<4) ferr('wake','الساعات دي مش واقعية — راجع وقت النوم والصحوة.');
+    if(!(state.sched.prefs||[]).length) ferr('prefs','اختار بتحب تذاكر إمتى.');
+    return !Object.keys(FERR).length;
   }
   if(step===4){
-    var e='', sc=state.sched;
-    if(!sc.study) return 'قول دروسك إيه: أونلاين، سنتر، ولا الاتنين.';
-    if(sc.study!=='center'){
-      var noDrop='';
-      selSubjects().forEach(function(k){ var s3=state.subs[k]||{}; if(!s3.drop||!s3.drop.mode||s3.drop.mode==='none') noDrop=noDrop||('قول دروس '+k+' بتتنزل إمتى.') });
-      if(noDrop) return noDrop;
-    }
-    if(sc.study==='both'){
-      var noAns='';
-      selSubjects().forEach(function(k){ if((state.subs[k]||{}).center===null||(state.subs[k]||{}).center===undefined) noAns=noAns||('قول مادة '+k+' في السنتر ولا أونلاين.') });
-      if(noAns) return noAns;
-    }
-    if(sc.study==='center'||sc.study==='both'){
-      var miss='';
-      selSubjects().forEach(function(k){
-        var s2=state.subs[k]||{};
-        var at=(sc.study==='center')||s2.center===true;
-        if(at && !(s2.centerDays||[]).length) miss=miss||('اختار يوم السنتر لمادة '+k+'.');
-      });
-      if(miss) return miss;
-    }
+    var sc=state.sched;
+    if(!sc.study) ferr('study','قول دروسك إيه: أونلاين، سنتر، ولا الاتنين.');
     selSubjects().forEach(function(k){
-      var s2=state.subs[k]||{};
-      if(s2.drop && s2.drop.mode==='days' && !(s2.drop.days||[]).length) e=e||('اختار دروس '+k+' بتتنزل في أنهي أيام، أو اختار «مش عارف».');
+      var s2=state.subs[k]||{}, m=s2.centerMode;
+      if(sc.study&&!m) ferr('cm-'+k,'اختار '+k+': سنتر، أونلاين، ولا الاتنين.');
+      if((m==='center'||m==='both')&&!(s2.centerDays||[]).length) ferr('cd-'+k,'اختار أيام السنتر لمادة '+k+'.');
+      if(m!=='center'){
+        if(!s2.drop||!s2.drop.mode||s2.drop.mode==='none') ferr('dp-'+k,'قول دروس '+k+' بتتنزل إمتى.');
+        else if(s2.drop.mode==='days'){
+          if(!(s2.drop.days||[]).length) ferr('dd-'+k,'اختار دروس '+k+' بتتنزل في أنهي أيام.');
+          if(!num(s2.drop.perWeek)) ferr('dw-'+k,'قول '+k+' بتنزل كام محاضرة في الأسبوع.');
+        }
+      }
     });
-    return e;
+    return !Object.keys(FERR).length;
   }
   if(step===5){
-    var e2='';
-    state.sched.items.forEach(function(it){ if(num(it.hours)<=0 && (it.title||'').trim()) e2=e2||('اكتب الموعد ده بياخد كام ساعة.'); });
-    if(e2) return e2;
-    if(hasSchoolQ()&&state.sched.school.on===null) return 'قول بتروح المدرسة الأسبوع ده ولا لأ.';
-    if(hasSchoolQ()&&state.sched.school.on&&!state.sched.school.days.length) return 'اختار أيام المدرسة، أو قول إنك مش بتروح.';
-    if(hasSchoolQ()&&state.sched.school.on && (mins(state.sched.school.from)===null||mins(state.sched.school.to)===null)) return 'اكتب مواعيد المدرسة (من / لـ).';
-    if(weekFree()<=0) return 'مفيش وقت فاضي في الأسبوع. راجع النوم والمواعيد.';
-    return '';
+    state.sched.items.forEach(function(it){ if(num(it.hours)<=0 && (it.title||'').trim()) ferr('top','اكتب الموعد ده بياخد كام ساعة.') });
+    if(hasSchoolQ()&&state.sched.school.on===null) ferr('top','قول بتروح المدرسة الأسبوع ده ولا لأ.');
+    if(hasSchoolQ()&&state.sched.school.on&&!state.sched.school.days.length) ferr('top','اختار أيام المدرسة، أو قول إنك مش بتروح.');
+    if(hasSchoolQ()&&state.sched.school.on && (mins(state.sched.school.from)===null||mins(state.sched.school.to)===null)) ferr('top','اكتب مواعيد المدرسة (من / لـ).');
+    if(weekFree()<=0) ferr('top','مفيش وقت فاضي في الأسبوع. راجع النوم والمواعيد.');
+    return !Object.keys(FERR).length;
   }
-  return '';
+  return true;
 }
 function next(){
-  var e=validate();
-  if(e){ var box=$('#obErr'); box.textContent=e; box.classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); return }
+  var ok=validate();
+  var box=$('#obErr');
+  if(!ok){
+    if(FERR['top']){ box.textContent=FERR['top']; box.classList.remove('hidden') } else box.classList.add('hidden');
+    paintFerr();
+    return;
+  }
+  box.classList.add('hidden');
   if(step<TOTAL-1){ step++; renderStep(); window.scrollTo({top:0,behavior:'smooth'}); return }
   planLoading();
 }
@@ -1037,7 +1130,8 @@ function renderWeek(){
       h+='<li class="task'+(t.done?' done':'')+'"><button class="cb" type="button" role="checkbox" aria-checked="'+(t.done?'true':'false')+'" data-d="'+di+'" data-t="'+ti+'">'+(t.done?'✓':'')+'</button>'+
         '<div class="body"><div class="t1">'+titleHTML(t)+(t.parts>1?' <span class="partno">(جزء '+t.part+' من '+t.parts+')</span>':'')+'</div>'+
         '<div class="t2"><span class="tag time">'+fmt(t.hours)+' ساعة</span></div>'+
-        (whereOf(t)?'<div class="where">'+esc(whereOf(t))+'</div>':'')+'</div></li>';
+        (whereOf(t)?'<div class="where">'+esc(whereOf(t))+'</div>':'')+
+        (t.why?'<div class="why">'+esc(t.why)+'</div>':'')+'</div></li>';
     });
     h+='</ul></div>';
   });
@@ -1167,7 +1261,11 @@ function rowToState(row){
   (row.subjects||[]).forEach(function(x){
     var k=x.k||x.key; if(!k) return;
     st.subs[k]={on:x.on!==false, units:x.units||[], teacherAt:x.teacherAt||null, watched:x.watched||[],
-      center:!!x.center, centerDays:x.centerDays||[], drop:x.drop||{mode:'unknown',days:[]}, custom:!!x.custom};
+      center:!!x.center, centerMode:x.centerMode||null, centerDays:x.centerDays||[],
+      drop:x.drop||{mode:'unknown',days:[],perWeek:null}, custom:!!x.custom,
+      teacherName:x.teacherName||'', backlogCount:(x.backlogCount===undefined?null:x.backlogCount),
+      lectureHours:(x.lectureHours===undefined?null:x.lectureHours), lecDur:x.lecDur||[],
+      revNone:!!x.revNone, adv:!!x.adv};
   });
   (row.backlog||[]).forEach(function(b){
     var k=b.k||b.key; if(!k) return;
@@ -1188,7 +1286,11 @@ function stateToRow(){
   Object.keys(state.subs||{}).forEach(function(k){
     var x=state.subs[k]||{};
     subs.push({k:k,on:x.on!==false, units:x.units||[], teacherAt:x.teacherAt||null, watched:x.watched||[],
-      center:!!x.center, centerDays:x.centerDays||[], drop:x.drop||{mode:'unknown',days:[]}, custom:!!x.custom});
+      center:!!x.center, centerMode:x.centerMode||null, centerDays:x.centerDays||[],
+      drop:x.drop||{mode:'unknown',days:[],perWeek:null}, custom:!!x.custom,
+      teacherName:x.teacherName||'', backlogCount:(x.backlogCount===undefined?null:x.backlogCount),
+      lectureHours:(x.lectureHours===undefined?null:x.lectureHours), lecDur:x.lecDur||[],
+      revNone:!!x.revNone, adv:!!x.adv});
     if(x.owed!==null&&x.owed!==undefined&&x.owed!=='') back.push({k:k,owed:num(x.owed)});
   });
   var done=[], pend=[], hist=[], tk=todayKey(), todayTasks=[];
@@ -1283,6 +1385,11 @@ function hydrate(){
     delete s2.lecHours; delete s2.owed; delete s2.hrs;
     if(!s2.watched) s2.watched=[];
     if(s2.teacherAt===undefined) s2.teacherAt=null;
+    if(!s2.lecDur) s2.lecDur=[];
+    if(s2.revNone===undefined) s2.revNone=false;
+    if(s2.centerMode===undefined) s2.centerMode=(s2.center===true?'center':(s2.center===false?'online':null));
+    if(!s2.drop) s2.drop={mode:'none',days:[],perWeek:null};
+    if(s2.drop.perWeek===undefined) s2.drop.perWeek=null;
     if(s2.center===undefined) s2.center=(state.sched.study==='center');
     if(!s2.centerDays) s2.centerDays=(state.sched.center&&state.sched.center.days)||[];
     if(!s2.drop) s2.drop={mode:'none',days:[]};
