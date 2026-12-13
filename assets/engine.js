@@ -56,19 +56,22 @@ function unitsOf(state){
   var subs=state.subs||{}, out=[];
   Object.keys(subs).forEach(function(name){
     var s=subs[name]; if(!s || s.on===false) return;
-    var per=num(s.hrs)||2, owed=num(s.owed), dd=dropDaysOf(s);
+    var owed=num(s.owed), dd=dropDaysOf(s);
+    if(!dd && s.centerDays && s.centerDays.length) dd=s.centerDays.slice();
     for(var n=1;n<=owed;n++){
-      var sp=splitUnit(per,'lec');
-      out.push({sub:name, lec:n, hours:per, kind:'backlog', order:n, parts:sp.parts, partHours:sp.partHours, dropDays:dd});
+      var h=num((s.lecHours||[])[n-1]) || num(s.hrs) || 2;
+      out.push({sub:name, lec:n, hours:h, kind:'backlog', order:n, parts:1, partHours:h, dropDays:dd});
     }
-    if(owed>0){
-      reviewsOf(s).forEach(function(rk,ri){
-        var rh=r2(Math.min(6, Math.max(1, owed*per*0.4)));
-        var label=(rk==='monthly')?'مراجعة شهرية':'مراجعة على فصل';
-        var spr=splitUnit(rh,'review');
-        out.push({sub:name, lec:null, name:label, hours:rh, kind:'review', order:99+ri, parts:spr.parts, partHours:spr.partHours, dropDays:null});
-      });
-    }
+  });
+  /* المراجعات بنود حقيقية: كل واحدة بساعاتها وغطاها ونوعها */
+  (state.reviews||[]).forEach(function(r,ri){
+    if(!r) return;
+    var sb=subs[r.sub];
+    if(!sb || sb.on===false) return;
+    var h=num(r.hours); if(h<=0) return;
+    var label=(r.name||'').trim() || ((r.kind==='chapter')?'مراجعة على فصل':(r.kind==='unit')?'مراجعة على وحدة':'مراجعة شهرية');
+    out.push({sub:r.sub, lec:null, name:label, covers:r.covers||'', kind:'review',
+      order:99+ri, hours:h, parts:1, partHours:h, dropDays:null, reviewId:ri});
   });
   return out;
 }
@@ -325,8 +328,9 @@ function weekPlan(state, units, opts){
 
   /* ٣) كل يوم بياخد مهمتين من مادتين مختلفتين: البداية بتلف على المواد كل يوم */
   var live=order.filter(function(k){ return queue[k] && queue[k].length });
-  var rot=0;
+  var rot=0, skip0=!!opts.skipToday;
   for(var d=0; d<span; d++){
+    if(skip0 && d===0) { rot++; continue }
     /* لو جزء فاته يومه، بنكمّل عادي بدل ما الطابور يقف */
     Object.keys(queue).forEach(function(k){ var u0=queue[k][0];
       if(!u0) return;
@@ -356,6 +360,7 @@ function weekPlan(state, units, opts){
 
   /* ٤) تكملة الفراغ: من غير ما نعدّي سقف المحاضرات لنفس المادة في اليوم */
   for(var d2=0; d2<span; d2++){
+    if(skip0 && d2===0) continue;
     Object.keys(queue).forEach(function(k){ var u0=queue[k][0];
       if(!u0) return;
       if(u0.mustDay!==undefined && u0.mustDay!==null && u0.mustDay<d2) u0.mustDay=null;
@@ -392,6 +397,7 @@ function weekPlan(state, units, opts){
   });
   spare.sort(function(a,b){ return (W[b.sub]||0)-(W[a.sub]||0) });
   for(var d4=0; d4<span; d4++){
+    if(skip0 && d4===0) continue;
     var g4=0;
     while(room[d4]>0.9 && days[d4].tasks.length<MAX_TASKS && g4++<8){
       var took=false;

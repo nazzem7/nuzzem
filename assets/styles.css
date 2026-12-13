@@ -334,3 +334,10 @@ textarea.in{min-height:64px;resize:vertical}
 .subhead b{font-size:15.5px;flex:1}
 .pillz{font-size:11px;font-weight:900;color:var(--pine);background:var(--mint);border-radius:999px;padding:3px 9px}
 .offer .price b{font-size:34px}
+
+/* قائمة مدد المحاضرات */
+.leclist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.lecrow{display:grid;grid-template-columns:1fr 78px 34px;align-items:center;gap:8px}
+.lecrow .lname{font-size:13px;font-weight:800;color:var(--ink2)}
+.lecrow .lhrs{padding:9px 10px;text-align:center;font-weight:800}
+.lecrow .lunit{font-size:12px;font-weight:700;color:var(--muted)}
