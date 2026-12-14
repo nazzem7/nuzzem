@@ -110,7 +110,12 @@ function lecDurBox(k){
        '<input class="in lhrs" type="number" min="0.5" max="8" step="0.5" data-fkey="'+key+'" data-lcd="'+esc(k)+'" data-i="'+i+'" value="'+(num(arr[i])?esc(arr[i]):'')+'" placeholder="مثال: 2">'+
        '<span class="lunit">ساعة</span></div>'+ferrBox(key);
   }
-  h+='<button class="btn ghost sm" type="button" data-samelcd="'+esc(k)+'" style="margin-top:10px">كلهم نفس المدة</button></div>';
+  h+='<button class="btn ghost sm" type="button" data-samelcd="'+esc(k)+'" style="margin-top:10px">كلهم نفس المدة</button>';
+  h+='<div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">'+
+     '<label class="lbl-sm">المحاضرة كام ساعة؟ (اختياري — لو كلهم نفس المدة)</label>'+
+     '<input class="in" type="number" min="0.5" max="8" step="0.5" data-lh="'+esc(k)+'" placeholder="مثال: 2" value="'+((s2.lectureHours===null||s2.lectureHours===undefined||s2.lectureHours==='')?'':esc(s2.lectureHours))+'">'+
+     '<p class="hint" style="margin:6px 0 0">لو كتبت رقم هنا، بيتحط على المحاضرات اللي لسه من غير مدة.</p></div>';
+  h+='</div>';
   return h;
 }
 function revsAll(){
@@ -164,12 +169,9 @@ function availHours(i){
 }
 function dayBoost(){ return NZEngine.raiseFor?NZEngine.raiseFor(state.log):0 }
 function planCap(i){
-  var school=hasSchoolQ()&&state.sched.school.on&&state.sched.school.days.indexOf(i)>-1;
-  var av=availHours(i);
+  /* اليوم بيتحط فيه الساعات اللي الطالب اختارها بالظبط — مش أقل */
   var want=num(state.profile.hoursPerDay)||4;
-  var base=Math.min(av, want, school?4.5:6);
-  /* كل ما يخلص أيامه كاملة، الخطة تزوّد ربع ساعة صغيرة — بحد أقصى ساعة ونص فوق اللي قال عليه. */
-  return Math.round(Math.min(av, 6, base+dayBoost())*2)/2;
+  return Math.round(Math.max(0.5,Math.min(14,want))*2)/2;
 }
 function deriveDays(){ var out=[]; for(var i=0;i<7;i++){ var sc=hasSchoolQ()&&state.sched.school.on&&state.sched.school.days.indexOf(i)>-1; out.push({school:!!sc,hours:planCap(i)}) } return out }
 function weekFree(){ var t=0; for(var i=0;i<7;i++) t+=availHours(i); return Math.round(t*10)/10 }
@@ -195,8 +197,8 @@ function itemCard(it,idx){
 }
 function hpdHint(v){
   return (num(v)&&num(v)<=6)
-    ? 'هنبدأ بالساعات دي. وكل ما تخلص مهامك في الأسبوع، هنزوّدها شوية صغيرة لوحدنا — من غير ما اليوم يبقى مش ممكن تخلصه.'
-    : 'حط رقم واقعي — الخطة مش هتحطلك أكتر منه في اليوم.';
+    ? 'كل يوم في الخطة بيتحط فيه الساعات دي بالظبط. ولو خلصت بدري، اللي فاضل بيتنقل لبكرة في نفس الوقت.'
+    : 'حط رقم واقعي — الخطة بتحط في كل يوم الساعات دي بالظبط.';
 }
 function unitsEditor(k){
   var s2=state.subs[k]||subInit(), pos=NZEngine.positionsOf(s2), h='';
@@ -337,12 +339,9 @@ function renderStep(){
         /* المسار الخفيف: الموضع + عدد المتراكم + مدة كل محاضرة */
         h+='<div class="field" style="margin:0 0 10px"><label class="lbl-sm">المدرس وصل فين؟</label>'+
            '<input class="in" data-fkey="pos-'+esc(k)+'" data-tname="'+esc(k)+'" placeholder="مثال: محاضرة 5 — الدرس الثاني — وحدة 4" value="'+esc(s2.teacherName||'')+'">'+ferrBox('pos-'+esc(k))+'</div>'+
-           '<div class="row2">'+
-             '<div><label class="lbl-sm">متراكم كام محاضرة؟</label>'+
+           '<div><label class="lbl-sm">متراكم كام محاضرة؟</label>'+
              '<input class="in" type="number" min="0" max="200" step="1" data-fkey="cnt-'+esc(k)+'" data-bcount="'+esc(k)+'" placeholder="مثال: 6" value="'+((s2.backlogCount===null||s2.backlogCount===undefined||s2.backlogCount==='')?'':esc(s2.backlogCount))+'">'+ferrBox('cnt-'+esc(k))+'</div>'+
-             '<div><label class="lbl-sm">المحاضرة كام ساعة؟ (تقريبي كفاية)</label>'+
-             '<input class="in" type="number" min="0.5" max="8" step="0.5" data-fkey="lh-'+esc(k)+'" data-lh="'+esc(k)+'" placeholder="مثال: 2" value="'+((s2.lectureHours===null||s2.lectureHours===undefined||s2.lectureHours==='')?'':esc(s2.lectureHours))+'">'+ferrBox('lh-'+esc(k))+'</div>'+
-           '</div>'+lecDurBox(k);
+           lecDurBox(k);
       } else {
         h+='<div class="posrow"><span class="plabel">المدرس وصل فين؟</span>'+
            '<select class="in ps" data-tu="'+esc(k)+'">'+subUnits(k).map(function(u){ return '<option value="'+u.no+'"'+(+u.no===curU?' selected':'')+'>وحدة '+u.no+'</option>' }).join('')+'</select>'+
@@ -783,7 +782,6 @@ function validate(){
         var n=Math.round(num(raw));
         if(n>0 && !(s2.teacherName||'').trim()) ferr('pos-'+k,'اكتب في '+k+' المدرس وصل فين (زي: محاضرة 5 — الدرس الثاني — وحدة 4).');
         if(n>0){
-          if(!num(s2.lectureHours)) ferr('lh-'+k,'حط مدة المحاضرة (تقريبي كفاية).');
           var arr=lecDurOf(s2), empty=[];
           for(var i=0;i<n;i++){ if(!num(arr[i])) empty.push(i+1) }
           empty.forEach(function(no){ ferr('lcd-'+k+'-'+(no-1),'مدة محاضرة '+no+' ناقصة — حط عدد الساعات، والتقريبي كفاية.') });
@@ -896,6 +894,46 @@ function buildPlan(){ state.plan=NZEngine.build(engineState()) }
 function niceTime(t){ var m=/^(\d{2}):(\d{2})$/.exec(t||''); return m?(m[1]+':'+m[2]):'' }
 function replan(offset,opts){ var p=NZEngine.replan(engineState(),opts); if(!p){ toast('مفيش حاجة فاضلة — خلصت كل حاجة'); return } state.plan=p; save(); renderAll() }
 /* أنهي اليوم: النهاردة تتقفل، واللي فاضل يتوزع من الأول على باقي الأسبوع */
+function hm(m){ m=((Math.round(m)%1440)+1440)%1440; return (m<600?'0':'')+Math.floor(m/60)+':'+((m%60)<10?'0':'')+(m%60) }
+/* إعادة ترتيب أوقات اليوم: كل مهمة بتبدأ وقتها أو بعد اللي قبلها، مفيش اتنين في نفس اللحظة */
+function retimeDay(d){
+  if(!d||!d.tasks||!d.tasks.length) return;
+  d.tasks.sort(function(a,b){ return (a.at||'99:99').localeCompare(b.at||'99:99') });
+  var cursor=null;
+  d.tasks.forEach(function(t){
+    var at=t.at?mins(t.at):null;
+    if(cursor===null) cursor=(at!==null?at:9*60);
+    else if(at!==null && at>cursor) cursor=at;
+    t.at=hm(cursor);
+    cursor+=Math.round(t.hours*60)+10;
+  });
+}
+/* اللي مخلصتوش بيتنقل لبكرة في نفس وقته، وبيتحط قبل اللي وقته بعده */
+function rollForward(di){
+  var p=state.plan; if(!p||!p.days) return 0;
+  var d=p.days[di], nx=p.days[di+1];
+  if(!d||!nx) return 0;
+  var moved=[];
+  d.tasks=d.tasks.filter(function(t){ if(t.done) return true; t.moved=true; moved.push(t); return false });
+  moved.forEach(function(t){
+    var at=t.at||'', idx=nx.tasks.length;
+    if(at){ for(var j=0;j<nx.tasks.length;j++){ if((nx.tasks[j].at||'99:99')>=at){ idx=j; break } } }
+    nx.tasks.splice(idx,0,t);
+  });
+  if(moved.length) retimeDay(nx);
+  return moved.length;
+}
+/* أول ما يفتح التطبيق: أي يوم فات وفيه مهام ناقصة، الباقي بيتنقل لليوم اللي بعده */
+function autoRoll(){
+  var p=state.plan; if(!p||!p.days) return false;
+  var tk=dk(new Date()), changed=false;
+  for(var i=0;i<p.days.length-1;i++){
+    var d=p.days[i];
+    if(d.key>=tk) break;
+    if(d.tasks.some(function(t){ return !t.done })){ d.closed=true; if(rollForward(i)) changed=true }
+  }
+  return changed;
+}
 function closeToday(){
   var tk=dk(new Date()), p=state.plan;
   if(!p||!p.days) return;
@@ -903,12 +941,9 @@ function closeToday(){
   if(i<0) return;
   var day=p.days[i];
   day.closed=true;
-  var res=NZEngine.replan(engineState(),{skipToday:true});
-  if(res){ state.plan=res }
-  p=state.plan;
-  p.days.forEach(function(d){ if(d.key===tk){ d.closed=true } });
+  var n=rollForward(i);
   logDay(day); save(); renderAll();
-  toast('قفلنا النهاردة، والباقي اتوزع من جديد');
+  toast(n? ('اتنقلت '+n+' مهمة لبكرة في نفس وقتها') : 'قفلنا النهاردة');
 }
 
 
@@ -974,19 +1009,10 @@ function streakWord(n){
 }
 function paintStreak(){ var sn=$('#streakNum'); if(sn) sn.textContent=streak() }
 function flameBar(){
-  var plan=state.plan; if(!plan||!plan.days||!plan.days.length) return '';
-  var tk=dk(new Date()), h='<div class="fbar" id="flameBar">';
-  plan.days.forEach(function(d,i){
-    var st=dayStats(d), lit=st.total>0&&st.done>=st.total, now=(d.key===tk);
-    h+='<div class="fday'+(lit?' lit':'')+(now?' now':'')+'" data-fd="'+d.key+'">'+
-         '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c2.6 3.3 1.2 5.4.2 6.6-1 1.2-1.6 2.2-1 3.4.6 1.2 2.3 1.2 2.9-.2.6-1.4.2-2.6.2-2.6s3.7 2.2 3.7 6.1c0 3.5-2.7 6.2-6 6.2s-6-2.7-6-6.2c0-4.9 4.2-7.3 6-13.3z"/></svg>'+
-         '<span class="fd-n">'+(i+1)+'</span>'+
-       '</div>';
-  });
-  h+='</div>';
   var n=streak();
-  h+='<div class="fcap">'+(n?'<b>'+n+'</b> '+streakWord(n)+' — كمّل ونوّر بكرة':'كل يوم بتخلصه بيولّع شعلة. ابدأ النهاردة.')+'</div>';
-  return h;
+  return '<div class="fone'+(n>0?' lit':'')+'" id="flameBar">'+
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c2.6 3.3 1.2 5.4.2 6.6-1 1.2-1.6 2.2-1 3.4.6 1.2 2.3 1.2 2.9-.2.6-1.4.2-2.6.2-2.6s3.7 2.2 3.7 6.1c0 3.5-2.7 6.2-6 6.2s-6-2.7-6-6.2c0-4.9 4.2-7.3 6-13.3z"/></svg>'+
+    '<span class="fone-n">'+n+'</span></div>';
 }
 function go(tab){
   var hasPlan=!!(state&&state.plan);
@@ -1030,10 +1056,10 @@ function renderToday(){
     if(!isNaN(dd) && dd>=0) examLine=' · فاضل '+dd+' يوم على الامتحان';
   }
   var pct = st.total? Math.round(st.done/st.total*100):0;
-  var h=flameBar()+'<div class="t-head"><div class="t-date" style="display:flex;align-items:center;gap:8px"><span style="flex:1">'+d.name+' '+dt.getDate()+'/'+(dt.getMonth()+1)+examLine+'</span><button class="mini" id="tEdit" type="button">'+(state.edit?'خلصت التعديل':'تعديل')+'</button></div>';
+  var h='<div class="toprow">'+flameBar()+'<button class="upbtn" id="tPro" type="button"><b>ترقية</b><i>‹</i></button></div>'+'<div class="t-head"><div class="t-date" style="display:flex;align-items:center;gap:8px"><span style="flex:1">'+d.name+' '+dt.getDate()+'/'+(dt.getMonth()+1)+examLine+'</span><button class="mini" id="tEdit" type="button">'+(state.edit?'خلصت التعديل':'تعديل')+'</button></div>';
   var closed=!!d.closed;
   h+='<h1>'+(closed? 'قفلنا النهاردة' : (st.total? (st.done>=st.total?'خلصت النهاردة':(st.total===1?'النهاردة عندك مهمة واحدة':(st.total===2?'النهاردة عندك مهمتين':'النهاردة عندك '+st.total+' مهام'))) : 'يوم راحة'))+'</h1>';
-  h+='<p>'+(closed? 'الباقي اتوزع على الأيام اللي جاية، ومفيش حاجة اتلغت.' : (st.total? (st.total-st.done>0? 'فاضل '+fmt(st.h-st.hd)+' ساعة بس. ابدأ بأول واحدة ومش لازم تخلص كل حاجة.' : 'قفلت النهاردة كله.') : 'مفيش مهام النهاردة.'))+'</p></div>';
+  h+='<p>'+(closed? 'اللي مخلصتوش اتنقل لبكرة في نفس وقته.' : (st.total? (st.total-st.done>0? 'كل مهام النهاردة هنا. ابدأ بأول واحدة، ولو مخلصتش، اللي فاضل بيتنقل لبكرة في نفس وقته.' : 'قفلت النهاردة كله.') : 'مفيش مهام النهاردة.'))+'</p></div>';
   if(st.total && st.done>=st.total && !closed){
     h+='<div class="congrats"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#b98d2b" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M7.8 12.4l2.7 2.7 5.7-5.9"/></svg><b>يوم كامل، من أوله لآخره</b><p>ده اللي بيفرق فعلاً — مش الساعات، الالتزام. بكرة نكمّل.</p></div>';
   }
@@ -1043,7 +1069,7 @@ function renderToday(){
   var allDone=!!(st.total && st.done>=st.total);
   h+='<div class="card stat-card"><div class="ring'+(allDone?' full':'')+'" style="--deg:'+(pct*3.6)+'deg"><b>'+(allDone?'✓':frac(st.done,st.total))+'</b></div>'+
      '<div class="sc"><b>'+(st.total? fmt(st.hd)+' من '+fmt(st.h)+' ساعة':'مفيش شغل')+'</b><span>'+(allDone?'خلصت يومك كله':'تقدمك النهاردة')+'</span><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
-     '<button class="upstrip" id="tPro" type="button"><b>ترقية</b><i>‹</i></button></div>';
+     '</div>';
   if(st.total && st.done<st.total){
     h+='<div class="advice"><span class="tiny">25 دقيقة</span><b>خد 25 دقيقة شغل و5 دقايق راحة من غير التلفون</b></div>';
   }
@@ -1075,7 +1101,7 @@ function renderToday(){
   if(st.total && st.done<st.total){
     h+='<div class="actions"><button class="btn block" id="tDone" type="button">خلصت النهاردة</button>'+
        '<button class="btn ghost block" id="tMiss" type="button">أنهي اليوم</button>'+
-       '<p class="hint" id="tMissHint" style="margin-top:8px;text-align:center">أنهي اليوم = النهاردة تتقفل، وباقي الأسبوع كله يترتب من جديد. اللي فاضل هيتوزع على الأيام اللي جاية — مفيش حاجة هتضيع ومفيش حاجة هتتكرر.</p></div>';
+       '<p class="hint" id="tMissHint" style="margin-top:8px;text-align:center">أنهي اليوم = النهاردة تتقفل، واللي مخلصتوش بيتنقل لبكرة في نفس وقته.</p></div>';
   }
   box.innerHTML=h;
   $$('#v-today .cb').forEach(function(b){ b.onclick=function(){ toggleTask(+b.dataset.d,+b.dataset.t) } });
@@ -1085,7 +1111,7 @@ function renderToday(){
   };
   var ms=$('#tMiss'); if(ms) ms.onclick=function(){
     var left=state.plan.days[idx].tasks.filter(function(t){ return !t.done });
-    if(!confirm('هنقفل النهاردة. باقي الأسبوع كله هيترتب من جديد، واللي فاضل ('+left.length+' مهمة) هيتوزع على الأيام اللي جاية — مفيش حاجة هتضيع ومفيش حاجة هتتكرر. تمام؟')) return;
+    if(!confirm('هنقفل النهاردة. اللي مخلصتوش ('+left.length+' مهمة) هيتنقل لبكرة في نفس وقته. تمام؟')) return;
     closeToday();
   };
   var ed=$('#tEdit'); if(ed) ed.onclick=function(){ state.edit=!state.edit; renderToday(); window.scrollTo({top:0,behavior:'smooth'}) };
@@ -1407,6 +1433,7 @@ function hydrate(){
 
 function openApp(){
   hydrate();
+  if(state.plan && autoRoll()) save();
   if(state.plan){ renderAll(); go('today') } else { step=0; renderStep(); go('ob') }
 }
 

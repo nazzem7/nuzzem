@@ -395,3 +395,15 @@ textarea.in{min-height:64px;resize:vertical}
 .lecrow2 .lname{font-size:13px;font-weight:800;color:var(--ink2)}
 .lecrow2 .lhrs{padding:9px 10px;text-align:center;font-weight:800}
 .lecrow2 .lunit{font-size:12px;font-weight:700;color:var(--muted)}
+
+/* ---- صف فوق: شعلة واحدة + رقم الأيام، وزرار الترقية ---- */
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px}
+.fone{display:flex;flex-direction:column;align-items:center;gap:1px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 16px;min-width:64px}
+.fone svg{width:26px;height:26px;fill:#cfc9ba}
+.fone-n{font-size:14px;font-weight:900;color:#a9a294;line-height:1}
+.fone.lit svg{fill:#e8703a;filter:drop-shadow(0 2px 5px rgba(232,112,58,.35))}
+.fone.lit .fone-n{color:#c9561f}
+.upbtn{display:flex;align-items:center;gap:6px;background:#16264a;color:#fff;border:0;border-radius:15px;padding:12px 18px;font:inherit;font-weight:900;font-size:15px;box-shadow:0 6px 16px rgba(16,32,64,.18)}
+.upbtn:active{transform:scale(.97)}
+.upbtn b{font-size:15px;font-weight:900;color:#fff}
+.upbtn i{font-style:normal;font-size:18px;color:#8FB3E0;line-height:1;margin-top:-2px}

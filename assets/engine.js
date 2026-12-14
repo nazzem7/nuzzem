@@ -7,7 +7,7 @@
 var DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 /* أقصى عدد محاضرات لنفس المادة في اليوم الواحد — الرقم اللي بيتغير لوحده */
 var MAX_SAME_SUB_PER_DAY=2;
-var MAX_TASKS=4, MAX_PART=1.5, MIN_PART=1, GAP=10, MIN_BLOCK=25;
+var MAX_TASKS=6, MAX_PART=1.5, MIN_PART=1, GAP=10, MIN_BLOCK=25, MIN_PIECE=0.5;
 var ANCHOR={morning:9*60, afternoon:14*60, evening:19*60, night:23*60};
 
 function num(v){var n=parseFloat(v); return isNaN(n)?0:n}
@@ -231,7 +231,8 @@ function weekPlan(state, units, opts){
     var dt=new Date(today.getFullYear(),today.getMonth(),today.getDate()+off);
     var wd=dt.getDay(), bl=blocksOf(state,wd), db=dayBlocks(state,wd);
     var blockHours=bl.blocks.reduce(function(a,b){return a+b.mins},0)/60;
-    var cap=Math.min(num((state.capsByWeekday||[])[wd])||4, r2(blockHours));
+    /* اليوم بياخد الساعات اللي الطالب اختارها، حتى لو وقته الفاضي أقل */
+    var cap=r2(num((state.capsByWeekday||[])[wd])||4);
     var seed=(fixed[off]||[]).slice();
     var usedH=seed.reduce(function(a,t){return a+t.hours},0);
     days.push({key:dk(dt), name:DAYS[wd], cap:r2(cap), school:bl.school, tasks:seed});
@@ -379,9 +380,70 @@ function weekPlan(state, units, opts){
   }
   function shiftFirst(k){ var q=queue[k]; q.shift(); if(!q.length) delete queue[k] }
 
-  /* ٣) كل يوم بياخد مهمتين من مادتين مختلفتين: البداية بتلف على المواد كل يوم */
+  /* ٣) كل يوم: مهمتين من مادتين مختلفتين الأول، وبعدين يتملي لحد الساعات اللي الطالب اختارها */
   var live=order.filter(function(k){ return queue[k] && queue[k].length });
   var rot=0, skip0=!!opts.skipToday;
+
+  function othersHave(di,k){
+    return Object.keys(queue).some(function(x){
+      if(x===k) return false;
+      var q=queue[x]; if(!q||!q.length) return false;
+      var u=q[0];
+      if(u.mustDay!==undefined && u.mustDay!==null && di!==u.mustDay) return false;
+      if(u.mustBy!==undefined && u.mustBy!==null && di>u.mustBy) return false;
+      return true;
+    });
+  }
+  function pieceFor(di,u){
+    var left=r2(room[di]);
+    if(u.hours<=left+0.01) return u.hours;
+    if(left<MIN_PIECE) return 0;
+    var take=r2(left), rest=r2(u.hours-take);
+    if(rest<MIN_PIECE){
+      if(u.hours<=days[di].cap+0.5) return u.hours;   /* اليوم يزيد نص ساعة أحسن من جزء صغير */
+      take=r2(u.hours-MIN_PIECE);
+    }
+    return take>=MIN_PIECE?take:0;
+  }
+  function placePiece(di,u,take){
+    var st=takeSlot(di,take);
+    days[di].tasks.push({uid:u.idx, sub:u.sub, lec:u.lec, name:u.name||'', hours:take,
+      where:u.where||'', unit:u.unit, lesson:u.lesson,
+      part:1, parts:1, done:false, kind:u.kind||'backlog',
+      at:(st===null?'':hm(st)), why:whyFor(state,u,pri,null,1)});
+    u.rem=r2(u.rem-take);
+    room[di]=r2(room[di]-take);
+    return true;
+  }
+  function fillDay(di){
+    var g=0;
+    while(room[di]>=MIN_PIECE && days[di].tasks.length<MAX_TASKS && g++<24){
+      var keys=Object.keys(queue).sort(function(a,b){
+        var ca=countSub(di,a), cb=countSub(di,b);
+        if(ca!==cb) return ca-cb;
+        return leftHours(b)-leftHours(a);
+      });
+      var done=false;
+      for(var s3=0;s3<keys.length && !done;s3++){
+        var k3=keys[s3], q3=queue[k3];
+        if(!q3 || !q3.length) continue;
+        var u3=q3[0];
+        if(u3.mustBy!==undefined && u3.mustBy!==null && di>u3.mustBy) continue;
+        if(u3.mustDay!==undefined && u3.mustDay!==null && di!==u3.mustDay) continue;
+        if(days[di].tasks.some(function(t){ return t.uid===u3.idx })) continue;
+        var alone=!othersHave(di,k3);
+        if(!alone && countSub(di,k3)>=MAX_SAME_SUB_PER_DAY) continue;
+        if(!alone && countSub(di,k3)>0 && distinct(di)<2) continue;
+        var take=pieceFor(di,u3);
+        if(take<MIN_PIECE) continue;
+        placePiece(di,u3,take);
+        if(u3.rem<=0.01) shiftFirst(k3);
+        done=true;
+      }
+      if(!done) break;
+    }
+  }
+
   for(var d=0; d<span; d++){
     if(skip0 && d===0) { rot++; continue }
     /* لو جزء فاته يومه، بنكمّل عادي بدل ما الطابور يقف */
@@ -390,7 +452,7 @@ function weekPlan(state, units, opts){
       if(u0.mustDay!==undefined && u0.mustDay!==null && u0.mustDay<d) u0.mustDay=null;
       if(u0.mustBy!==undefined && u0.mustBy!==null && u0.mustBy<d) u0.mustBy=null;
     });
-    if(caps[d]<=0 || !live.length) continue;
+    if(caps[d]<=0) continue;
     var n=live.length;
     for(var slot=0; slot<2; slot++){
       var placedThis=false;
@@ -403,44 +465,13 @@ function weekPlan(state, units, opts){
         if(u.hours>room[d]+0.01 || !fitsSlot(d,u.hours)) continue;
         if(u.mustBy!==undefined && u.mustBy!==null && d>u.mustBy) continue;
         if(u.mustDay!==undefined && u.mustDay!==null && d!==u.mustDay) continue;
-        if(u.part>1 && days[d].tasks.some(function(t){ return t.uid===u.idx })) continue;
+        if(days[d].tasks.some(function(t){ return t.uid===u.idx })) continue;
         if(place(d,u)){ shiftFirst(k); placedThis=true }
       }
       if(!placedThis) break;
     }
     rot++;                       /* كل يوم يبدأ من مادة مختلفة */
-  }
-
-  /* ٤) تكملة الفراغ: من غير ما نعدّي سقف المحاضرات لنفس المادة في اليوم */
-  for(var d2=0; d2<span; d2++){
-    if(skip0 && d2===0) continue;
-    Object.keys(queue).forEach(function(k){ var u0=queue[k][0];
-      if(!u0) return;
-      if(u0.mustDay!==undefined && u0.mustDay!==null && u0.mustDay<d2) u0.mustDay=null;
-      if(u0.mustBy!==undefined && u0.mustBy!==null && u0.mustBy<d2) u0.mustBy=null;
-    });
-    var g2=0;
-    while(days[d2].tasks.length<MAX_TASKS && room[d2]>0.4 && g2++<12){
-      var keys=Object.keys(queue).sort(function(a,b){
-        var ca=countSub(d2,a), cb=countSub(d2,b);
-        if(ca!==cb) return ca-cb;
-        return leftHours(b)-leftHours(a);
-      });
-      var done=false;
-      for(var s3=0;s3<keys.length && !done;s3++){
-        var k3=keys[s3], q3=queue[k3];
-        if(!q3 || !q3.length) continue;
-        if(countSub(d2,k3)>=MAX_SAME_SUB_PER_DAY) continue;
-        var u3=q3[0];
-        if(u3.mustBy!==undefined && u3.mustBy!==null && d2>u3.mustBy) continue;
-        if(u3.mustDay!==undefined && u3.mustDay!==null && d2!==u3.mustDay) continue;
-        if(u3.part>1 && days[d2].tasks.some(function(t){ return t.uid===u3.idx })) continue;
-        if(countSub(d2,k3)>0 && distinct(d2)<2) continue;   /* مفيش يوم كله مادة واحدة */
-        if(u3.hours>room[d2]+0.01 || !fitsSlot(d2,u3.hours)) continue;
-        if(place(d2,u3)){ shiftFirst(k3); done=true }
-      }
-      if(!done) break;
-    }
+    fillDay(d);                  /* وبعدين اليوم يتملي لحد الساعات المختارة */
   }
 
   /* ٤ب) لو فضل مكان في يوم ووحدات لسه ما اختارتش، ناخد منها على قد المكان */
@@ -474,7 +505,7 @@ function weekPlan(state, units, opts){
   still.forEach(function(u){
     if(u.hours<=maxCap+0.01) return;
     var nParts=Math.ceil(u.hours/maxCap-0.001), perPart=r2(u.hours/nParts);
-    if(perPart>maxCap+0.01 || perPart<1.5) return;
+    if(perPart>maxCap+0.01 || perPart<MIN_PIECE) return;
     var part=1;
     for(var d3=0; d3<span && part<=nParts; d3++){
       if(room[d3]<perPart-0.01 || !fitsSlot(d3,perPart)) continue;
@@ -489,7 +520,17 @@ function weekPlan(state, units, opts){
     }
   });
 
-  days.forEach(function(dd){ dd.tasks.sort(function(a,b){ return (a.at||'').localeCompare(b.at||'') }) });
+  var byUid={};
+  days.forEach(function(dd){ (dd.tasks||[]).forEach(function(t){
+    if(t.uid===undefined||t.uid===null||t.uid<0) return;
+    (byUid[t.uid]=byUid[t.uid]||[]).push(t);
+  }) });
+  Object.keys(byUid).forEach(function(u){
+    var arr=byUid[u];
+    if(arr.length<2) return;
+    arr.forEach(function(t,i){ t.part=i+1; t.parts=arr.length });
+  });
+  days.forEach(function(dd){ dd.tasks.sort(function(a,b){ return (a.at||'99:99').localeCompare(b.at||'99:99') }) });
   var overflow=0; units.forEach(function(u){ if(u.optional) return; if(u.rem>0.01) overflow+=u.rem });
   return {made:Date.now(), days:days, overflow:r2(overflow)};
 }
